@@ -2,15 +2,15 @@
 
 /* the web cabinet's palette and motion */
 @theme {
-  --color-canvas: #111111;
+  --color-canvas: #0f1115;
   --color-surface: #393c47;
   --color-glass-border: #e8ecfb17;
   --color-foreground: #e8ecfb;
   --color-muted-foreground: #8b93b8;
-  --color-primary: #22d3ee;
-  --color-primary-hover: #67e8f9;
-  --color-primary-foreground: #052024;
-  --color-accent: #22d3ee1f;
+  --color-primary: #4fc3f7;
+  --color-primary-hover: #81d4fa;
+  --color-primary-foreground: #06202e;
+  --color-accent: #4fc3f71f;
   --color-success: #00c758;
   --color-warning: #f99c00;
   --color-error: #fb2c36;
