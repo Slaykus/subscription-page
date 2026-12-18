@@ -165,8 +165,10 @@ type Uniforms = {
 
 const toFloats = (stops: string[]) => new Float32Array(stops.flatMap((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)));
 
-/** The cabinet's noise-gradient background on one full-viewport canvas, in four colors (base, then three tones); without WebGL2 the page's own colour shows. */
-/** still: one frame, redrawn only when the colors or the size change */
+/**
+ * The cabinet's noise-gradient background on one full-viewport canvas, in four colors (base, then three tones); without
+ * WebGL2 the page's own colour shows. still: one frame, redrawn only when the colors or the size change.
+ */
 export function ShaderBackground({ stops, still = false }: { stops: string[]; still?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // the running loop's uniforms: new colors (a fresh look over a remembered one) apply on the next frame
@@ -297,7 +299,7 @@ export function ShaderBackground({ stops, still = false }: { stops: string[]; st
         return;
       }
       renderFrame();
-      if (!reduceMotion && document.hasFocus()) start();
+      if (!reduceMotion && !still && document.hasFocus()) start();
     }
     canvas.addEventListener("webglcontextlost", onContextLost, false);
     canvas.addEventListener("webglcontextrestored", onContextRestored, false);

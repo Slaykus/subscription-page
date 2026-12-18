@@ -9,6 +9,11 @@ describe("mergeAppearance", () => {
     expect(mergeAppearance(explicit, shop)).toEqual({ primaryColor: "#ff0000", brandName: "Shop", backgroundMode: "SOLID", logoUrls: [] });
   });
 
+  it("merges theme colors one by one", () => {
+    const look = mergeAppearance({ themeColors: { foreground: "#000000" } }, { themeColors: { foreground: "#ffffff", tint: "#000000" } });
+    expect(look.themeColors).toEqual({ foreground: "#000000", tint: "#000000" });
+  });
+
   it("keeps every layer's logo in order, so a dead one gives way to the next", () => {
     const look = mergeAppearance({ logoUrl: "https://own/logo.svg" }, { logoUrl: "https://cabinet/logo" });
     expect(look.logoUrl).toBe("https://own/logo.svg");

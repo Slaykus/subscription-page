@@ -38,17 +38,14 @@ const THEME_COLORS: ReadonlySet<string> = new Set([
   "warning",
   "error",
 ]);
-// what a custom CSS may set here: the page's own variables; a selector or property of the cabinet's markup has
-// nothing to match on this page
+// what a custom CSS may set here: the variables the page paints with; a selector or property of the cabinet's markup
+// has nothing to match on this page (--color-canvas is covered by the background, set inline)
 const CSS_VARIABLES: ReadonlySet<string> = new Set([
   ...[...THEME_COLORS].map((name) => `--color-${name}`),
-  "--color-canvas",
-  "--color-input",
   "--color-primary",
   "--color-primary-hover",
   "--color-primary-foreground",
   "--color-accent",
-  "--color-accent-foreground",
   "--radius-card",
 ]);
 const ROOT_SELECTORS: ReadonlySet<string> = new Set([":root", "html"]);
@@ -223,6 +220,9 @@ export function mergeAppearance(...layers: Appearance[]): Appearance {
       if (value !== null && value !== undefined && key !== "logoUrls") out[key] = value;
     }
   }
+  // color by color: remnashop.json can change one and keep the cabinet's others
+  const colors = Object.assign({}, ...[...layers].reverse().map((layer) => layer.themeColors ?? {}));
+  if (Object.keys(colors).length) out.themeColors = colors;
   return out;
 }
 
