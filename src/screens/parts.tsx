@@ -54,14 +54,14 @@ export function Header({ config, onLang, title, onBack }: { config: AppConfig; o
           type="button"
           onClick={onBack}
           aria-label="←"
-          className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.06]"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-tint/[0.06]"
         >
           <ChevronLeft className="size-5" />
         </button>
       ) : (
         <div className="flex min-w-0 items-center gap-2.5">
           {logo === undefined ? (
-            <span className="size-9 rounded-xl bg-white/[0.04]" />
+            <span className="size-9 rounded-xl bg-tint/[0.04]" />
           ) : logo ? (
             <img src={logo} alt="" className="size-9 rounded-xl object-contain" />
           ) : (
@@ -103,7 +103,7 @@ export function LinkField({ url }: { url: string }) {
     <button
       type="button"
       onClick={copy}
-      className="group flex w-full items-center gap-3 rounded-full border border-white/[0.08] bg-white/[0.04] py-2.5 pr-2.5 pl-5 text-left transition-colors hover:bg-white/[0.06]"
+      className="group flex w-full items-center gap-3 rounded-full border border-tint/[0.08] bg-tint/[0.04] py-2.5 pr-2.5 pl-5 text-left transition-colors hover:bg-tint/[0.06]"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-mono text-xs">{url}</span>

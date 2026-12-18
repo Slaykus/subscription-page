@@ -36,7 +36,7 @@ function DeviceTiles({ config, onPick, wide = false }: { config: AppConfig; onPi
               type="button"
               onClick={() => onPick(key)}
               // an odd one out takes the whole last row
-              className={`glass-panel flex flex-col rounded-card text-left transition-colors hover:bg-white/[0.06] ${wide ? "gap-3 p-3.5" : "gap-4 p-5 last:odd:col-span-2 short:gap-3 short:p-4"}`}
+              className={`glass-panel flex flex-col rounded-card text-left transition-colors hover:bg-tint/[0.06] ${wide ? "gap-3 p-3.5" : "gap-4 p-5 last:odd:col-span-2 short:gap-3 short:p-4"}`}
             >
               <span className="flex size-11 items-center justify-center rounded-full bg-accent text-primary">
                 <PanelIcon svg={platform.svgIconKey ? config.svgLibrary[platform.svgIconKey] : undefined} className="size-6" />

@@ -5,7 +5,7 @@ const BASE = "relative flex shrink-0 items-center justify-center rounded-full bo
 const SOLID =
   "h-16 gap-2 px-6 text-base font-semibold border-transparent bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.25)] hover:bg-primary-hover active:opacity-90";
 const GLASS =
-  "h-16 gap-2 px-6 text-base font-semibold border-glass-border bg-white/[0.03] text-foreground/90 hover:bg-white/[0.06] active:bg-white/[0.08]";
+  "h-16 gap-2 px-6 text-base font-semibold border-glass-border bg-tint/[0.03] text-foreground/90 hover:bg-tint/[0.06] active:bg-tint/[0.08]";
 
 type Action = { onClick?: () => void; href?: string; children: ReactNode };
 
@@ -60,7 +60,7 @@ export function Chip({ active, onClick, children }: { active: boolean; onClick: 
       className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold transition-colors ${
         active
           ? "border-primary/45 bg-accent text-primary"
-          : "border-white/[0.08] text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"
+          : "border-tint/[0.08] text-muted-foreground hover:bg-tint/[0.04] hover:text-foreground"
       }`}
     >
       {children}

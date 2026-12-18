@@ -88,7 +88,7 @@ function Qr({ value, size = "size-52 short:size-40 tiny:size-32" }: { value: str
       <img src={src} alt="" className="size-full" />
     </div>
   ) : (
-    <div className={`${size} shrink-0 rounded-xl bg-white/5`} />
+    <div className={`${size} shrink-0 rounded-xl bg-tint/5`} />
   );
 }
 
@@ -146,7 +146,7 @@ function Stages({ platform, here, name, stage, onPick }: { platform: string; her
         <button key={key} type="button" onClick={() => onPick(key)} className="flex items-center gap-3 text-left">
           <span
             className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-              i === at ? "bg-primary text-primary-foreground" : i < at ? "bg-primary/15 text-primary" : "bg-white/[0.08] text-muted-foreground"
+              i === at ? "bg-primary text-primary-foreground" : i < at ? "bg-primary/15 text-primary" : "bg-tint/[0.08] text-muted-foreground"
             }`}
           >
             {i < at ? <Check className="size-4" /> : i + 1}

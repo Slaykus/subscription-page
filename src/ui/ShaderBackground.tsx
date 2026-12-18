@@ -166,10 +166,12 @@ type Uniforms = {
 const toFloats = (stops: string[]) => new Float32Array(stops.flatMap((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)));
 
 /** The cabinet's noise-gradient background on one full-viewport canvas, in four colors (base, then three tones); without WebGL2 the page's own colour shows. */
-export function ShaderBackground({ stops }: { stops: string[] }) {
+/** still: one frame, redrawn only when the colors or the size change */
+export function ShaderBackground({ stops, still = false }: { stops: string[]; still?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // the running loop's uniforms: new colors (a fresh look over a remembered one) apply on the next frame
   const uniformsRef = useRef<Uniforms | null>(null);
+  const redrawRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -228,6 +230,7 @@ export function ShaderBackground({ stops }: { stops: string[] }) {
       context.drawArrays(context.TRIANGLES, 0, 3);
     }
     renderFrame();
+    redrawRef.current = renderFrame;
 
     const onResize = () => {
       resize();
@@ -299,7 +302,7 @@ export function ShaderBackground({ stops }: { stops: string[] }) {
     canvas.addEventListener("webglcontextlost", onContextLost, false);
     canvas.addEventListener("webglcontextrestored", onContextRestored, false);
 
-    if (reduceMotion) {
+    if (reduceMotion || still) {
       render();
     } else {
       start();
@@ -311,6 +314,7 @@ export function ShaderBackground({ stops }: { stops: string[] }) {
 
     return () => {
       uniformsRef.current = null;
+      redrawRef.current = null;
       stop();
       window.removeEventListener("blur", stop);
       window.removeEventListener("focus", onActivity);
@@ -327,7 +331,9 @@ export function ShaderBackground({ stops }: { stops: string[] }) {
 
   const key = stops.join();
   useEffect(() => {
-    if (uniformsRef.current) uniformsRef.current.uStops = toFloats(key.split(","));
+    if (!uniformsRef.current) return;
+    uniformsRef.current.uStops = toFloats(key.split(","));
+    redrawRef.current?.();
   }, [key]);
 
   return <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 -z-10 h-full w-full opacity-0" />;
