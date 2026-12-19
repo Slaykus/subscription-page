@@ -49,7 +49,7 @@ function Centered({ icon, tone = "warning", title, hint, children }: { icon: typ
 
 // what the cabinet would change on screen is all set by hand: nothing to wait for
 const ownLookComplete = (own: Appearance) =>
-  !!own.brandName && !!own.logoUrl && !!own.primaryColor && (own.shaderEnabled === false || !!own.shaderBase);
+  !!own.brandName && !!own.logoUrl && !!own.primaryColor && (own.backgroundMode === "SOLID" || !!own.shaderBase);
 
 // an error screen before the panel's config arrived still carries the shop's name and logo
 const bareConfig = (lang: string): AppConfig => ({ locales: [lang], brandingSettings: { title: "" }, svgLibrary: {}, platforms: {} });
@@ -170,7 +170,10 @@ export function App({ boot }: { boot: Boot }) {
 
   return (
     <LangContext.Provider value={ctx}>
-      {look && look.shaderEnabled !== false && <ShaderBackground stops={shaderStops(look)} />}
+      {look && look.backgroundMode !== "SOLID" && (
+        // a mode change mounts a new context: still and animated loops start differently
+        <ShaderBackground key={look.backgroundMode} stops={shaderStops(look)} still={look.backgroundMode === "STATIC"} />
+      )}
       <div className="relative min-h-dvh">
         <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(16px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))] lg:max-w-5xl lg:pt-8">
           {body}
