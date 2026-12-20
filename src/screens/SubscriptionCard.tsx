@@ -5,6 +5,7 @@ import { cardAlert, cardNotice, daysAlert, isUnlimited, NOTICE_HINT, timeLeft, t
 import { formatBytes } from "../lib/guide";
 import { useLang } from "../lib/i18n";
 import type { Subscription } from "../lib/panel";
+import { WLQuota } from "./WLQuota";
 
 // as the cabinet's card: white while fine, then orange, then red
 const TEXT_TONE = { ok: "", warning: "text-warning", error: "text-error" };
@@ -31,7 +32,7 @@ const HINT_KEY = { keepUntil: "hintKeepUntil", keep: "hintKeep", back: "hintBack
  * The cabinet's subscription card, from what the panel hands the page: no plan, number or devices, so its header
  * says "Subscription" and the end date. A strip at its foot says what's wrong, if anything.
  */
-export function SubscriptionCard({ sub, logoUrl }: { sub: Subscription; logoUrl?: string }) {
+export function SubscriptionCard({ sub, logoUrl, cabinetUrl }: { sub: Subscription; logoUrl?: string; cabinetUrl?: string }) {
   const { t, tn, lang } = useLang();
   // fixed per mount: the count needn't tick while the page is open
   const [now] = useState(() => new Date());
@@ -79,6 +80,9 @@ export function SubscriptionCard({ sub, logoUrl }: { sub: Subscription; logoUrl?
               </span>
             )}
           </div>
+
+          {/* the bypass-node allowance, separate from the unlimited main traffic below */}
+          <WLQuota cabinetUrl={cabinetUrl} subscriptionUrl={sub.subscriptionUrl} />
 
           {/* what's left of the traffic, large; the bar shrinks as it's used */}
           <div className="mt-auto flex flex-col gap-[clamp(6px,1.7cqw,9px)]">

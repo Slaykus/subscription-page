@@ -114,7 +114,7 @@ export function Home({
           </div>
         ) : (
           <>
-            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} />
+            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} cabinetUrl={links.cabinetUrl} />
             {active ? (
               <>
                 {/* the cabinet's connect start: the art fills the room between the card and the buttons */}
@@ -155,7 +155,7 @@ export function Home({
         <Header config={config} onLang={onLang} />
         <div className="flex items-start gap-5">
           <div className="flex flex-1 flex-col gap-5">
-            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} />
+            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} cabinetUrl={links.cabinetUrl} />
             {/* the page's address: a phone's camera opens this page, a VPN app's scanner takes the subscription from it */}
             {active && (
               <div className="glass-panel flex items-center gap-5 rounded-card p-5">
