@@ -63,7 +63,7 @@ export function App({ boot }: { boot: Boot }) {
   const [lang, setLang] = useState("en");
   const [wizard, setWizard] = useState<{ platform: PlatformKey; here: boolean } | null>(null);
   const here = useMemo(() => detectPlatform(navigator.userAgent, navigator.maxTouchPoints), []);
-  const [toOpen] = useState(() => linkToOpen(location.hash));
+  const [toOpen] = useState(() => linkToOpen(location.hash, boot.sub?.subscriptionUrl));
 
   useEffect(() => {
     boot.config.then(

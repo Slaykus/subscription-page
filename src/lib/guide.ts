@@ -1,3 +1,4 @@
+import { happTemplate } from "./happ";
 import type { AppConfig, PanelApp, PanelBlock, PanelButton, PlatformKey } from "./panel";
 
 const SUBSCRIPTION_LINK = "{{SUBSCRIPTION_LINK}}";
@@ -41,11 +42,18 @@ export function addButton(blocks: PanelBlock[]): PanelButton | undefined {
 }
 
 export function deepLink(template: string, subscriptionUrl: string): string {
-  return template.split(SUBSCRIPTION_LINK).join(subscriptionUrl);
+  const happ = happTemplate(template, subscriptionUrl);
+  if (happ !== undefined) return happ;
+
+  // Unknown placeholders must not turn into relative requests on the subscription host.
+  const parts = template.split(SUBSCRIPTION_LINK);
+  if (parts.some((part) => /\{\{|%7b%7b/i.test(part))) return "";
+  return parts.join(subscriptionUrl);
 }
 
 /** The app whose button builds exactly this link from this subscription, so a forged address opens nothing. */
 export function appBuilding(config: AppConfig, subscriptionUrl: string, link: string): PanelApp | undefined {
+  if (!link) return undefined;
   return Object.values(config.platforms)
     .flatMap((p) => p?.apps ?? [])
     .find((app) =>

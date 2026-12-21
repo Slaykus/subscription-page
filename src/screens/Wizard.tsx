@@ -117,15 +117,16 @@ function StepCard({ block, sub, svg }: { block: PanelBlock; sub: Subscription; s
 function StepButton({ button, sub }: { button: PanelButton; sub: Subscription }) {
   const { t, lang } = useLang();
   const [copied, copy] = useCopy(sub.subscriptionUrl);
-  if (button.type === "copyButton") {
+  const href = button.type === "subscriptionLink" ? deepLink(button.link, sub.subscriptionUrl) : button.link;
+  const unavailable = button.type === "subscriptionLink" && !href;
+  if (button.type === "copyButton" || unavailable) {
     return (
       <button type="button" onClick={copy} className={LINK_CHIP}>
         {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-        {copied ? t("copied") : pick(button.text, lang)}
+        {copied ? t("copied") : unavailable ? t("copyLink") : pick(button.text, lang)}
       </button>
     );
   }
-  const href = button.type === "subscriptionLink" ? deepLink(button.link, sub.subscriptionUrl) : button.link;
   return (
     <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className={LINK_CHIP}>
       {pick(button.text, lang)}
@@ -304,9 +305,11 @@ export function Wizard({
   }
 
   if (stage === "add") {
+    const addHref = here && add ? deepLink(add.link, sub.subscriptionUrl) : "";
+    const hint = !here ? "addHintOther" : addHref ? "addHint" : "addHintCopy";
     return wrap(
       <>
-        <Title title={t("addTitle")} hint={t(here && add ? "addHint" : "addHintOther", { app: app.name })} />
+        <Title title={t("addTitle")} hint={t(hint, { app: app.name })} />
         {here ? (
           <HeroArt icon={CircleFadingPlus} />
         ) : (
@@ -315,8 +318,8 @@ export function Wizard({
           </div>
         )}
         <Bottom>
-          {here && add ? (
-            <PulseButton href={deepLink(add.link, sub.subscriptionUrl)}>
+          {addHref ? (
+            <PulseButton href={addHref}>
               <Plus className="size-5" />
               {t("addTo", { app: app.name })}
             </PulseButton>
@@ -326,7 +329,7 @@ export function Wizard({
               {linkCopied ? t("copied") : t("copyLink")}
             </PulseButton>
           )}
-          {here && add && (
+          {addHref && (
             <GlassButton onClick={copyLink}>
               {linkCopied ? <Check className="size-5" /> : <Copy className="size-5" />}
               {linkCopied ? t("copied") : t("copyLink")}
