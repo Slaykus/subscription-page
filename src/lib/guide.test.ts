@@ -1,10 +1,44 @@
 import { describe, expect, it } from "vitest";
 
-import { addButton, appBuilding, chooseApp, deepLink, detectPlatform, formatBytes, installLinks, splitBlocks } from "./guide";
+import { addButton, appBuilding, chooseApp, deepLink, detectPlatform, formatBytes, guideSteps, installLinks, splitBlocks } from "./guide";
 import type { PanelBlock, PanelButton } from "./panel";
 
 const button = (type: PanelButton["type"], link = "https://x.example"): PanelButton => ({ type, link, text: { en: link } });
 const block = (...buttons: PanelButton[]): PanelBlock => ({ title: { en: "t" }, description: { en: "d" }, buttons });
+
+describe("guideSteps", () => {
+  const own = block(button("copyButton", "{{SUBSCRIPTION_LINK}}"));
+  const get = block(button("external"));
+  const add = block(button("subscriptionLink", "app://{{SUBSCRIPTION_LINK}}"));
+  const text = block();
+  const kinds = (blocks: PanelBlock[]) => guideSteps(blocks, own).map((s) => s.kind);
+
+  it("keeps every block as its own step, in order", () => {
+    const blocks = [get, text, add, text, text];
+    expect(guideSteps(blocks, own).map((s) => s.block)).toEqual(blocks);
+    expect(kinds(blocks)).toEqual(["install", "text", "add", "text", "text"]);
+  });
+
+  it("does not take a link after the adding for an install", () => {
+    expect(kinds([get, add, get])).toEqual(["install", "add", "text"]);
+  });
+
+  it("adds where a block has both a store and an app link", () => {
+    const both = block(button("external"), button("subscriptionLink", "app://{{SUBSCRIPTION_LINK}}"));
+    expect(kinds([both])).toEqual(["add"]);
+    expect(guideSteps([both], own)[0]).toMatchObject({ external: [both.buttons[0]], deepLinks: [both.buttons[1]] });
+  });
+
+  it("inserts the adding after the install when no block adds", () => {
+    expect(kinds([text, get, get, text])).toEqual(["text", "install", "add", "text", "text"]);
+    expect(guideSteps([get], own)[1].block).toBe(own);
+  });
+
+  it("adds at the end when there is nothing to install", () => {
+    expect(kinds([text])).toEqual(["text", "add"]);
+    expect(kinds([])).toEqual(["add"]);
+  });
+});
 
 describe("splitBlocks", () => {
   it("puts the install before the first adding block and what follows into done", () => {

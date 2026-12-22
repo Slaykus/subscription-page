@@ -17,6 +17,41 @@ export function detectPlatform(userAgent: string, maxTouchPoints = 0): PlatformK
 
 const adds = (block: PanelBlock) => block.buttons.some((b) => b.type === "subscriptionLink" || b.type === "copyButton");
 
+export type StepKind = "install" | "add" | "text";
+
+/** One screen of the wizard: a guide's block and its buttons by what they do. */
+export interface GuideStep {
+  kind: StepKind;
+  block: PanelBlock;
+  external: PanelButton[];
+  deepLinks: PanelButton[];
+}
+
+/**
+ * Every block of the guide as a step, in its order. The external links before the first adding block are the app's
+ * stores; without such a block only the first of them is, and fallbackAdd follows it: a customer needs the
+ * subscription whatever the guide says.
+ */
+export function guideSteps(blocks: PanelBlock[], fallbackAdd: PanelBlock): GuideStep[] {
+  const isExternal = (b: PanelButton) => b.type === "external";
+  const hasStore = (block: PanelBlock) => block.buttons.some(isExternal);
+  const firstAdd = blocks.findIndex(adds);
+  const firstStore = blocks.findIndex(hasStore);
+  const kindAt = (block: PanelBlock, i: number): StepKind => {
+    if (adds(block)) return "add";
+    return hasStore(block) && (firstAdd === -1 ? i === firstStore : i < firstAdd) ? "install" : "text";
+  };
+  const toStep = (kind: StepKind, block: PanelBlock): GuideStep => ({
+    kind,
+    block,
+    external: block.buttons.filter(isExternal),
+    deepLinks: block.buttons.filter((b) => b.type === "subscriptionLink"),
+  });
+  const steps = blocks.map((block, i) => toStep(kindAt(block, i), block));
+  if (firstAdd === -1) steps.splice(firstStore === -1 ? steps.length : firstStore + 1, 0, toStep("add", fallbackAdd));
+  return steps;
+}
+
 /**
  * An app's blocks by stage: up to the first one that adds the subscription the install, through the last such one
  * the adding, what follows (connect, pick a server) the finish.
