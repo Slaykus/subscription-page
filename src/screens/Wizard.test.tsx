@@ -159,6 +159,18 @@ describe("Wizard", () => {
     expect(labelled("Скопировать ссылку").length).toBeGreaterThan(0);
   });
 
+  it("copies a store link of the adding step for another device, in the whole guide too", () => {
+    show([{ ...LONG, blocks: [block("Установите и добавьте", store, open), block("Подключитесь")] }], false);
+    expect(hrefs()).toEqual([]);
+    press("Скачать");
+    expect(writeText).toHaveBeenLastCalledWith("https://store.example/a");
+    press("Вся инструкция");
+    expect(hrefs()).toEqual([]);
+    writeText.mockClear();
+    press("Скачать");
+    expect(writeText).toHaveBeenLastCalledWith("https://store.example/a");
+  });
+
   it("numbers nothing in a guide of one step", () => {
     show([{ name: "One", blocks: [block("Добавьте", open)] }]);
     expect(host.textContent).not.toContain("Шаг 1");

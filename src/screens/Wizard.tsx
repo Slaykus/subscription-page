@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Links } from "../lib/contacts";
 import { chooseApp, deepLink, guideSteps, type GuideStep } from "../lib/guide";
 import { useLang } from "../lib/i18n";
-import { pick, type AppConfig, type PanelApp, type PanelBlock, type PanelButton, type PlatformKey, type Subscription } from "../lib/panel";
+import { pick, type AppConfig, type PanelApp, type PanelButton, type PlatformKey, type Subscription } from "../lib/panel";
 import { GlassButton, HeroArt, LINK_CHIP, PulseButton, useCopy } from "../ui/kit";
 import { AppPicker, AppRow } from "./AppPicker";
 import { Header, PanelIcon } from "./parts";
@@ -88,7 +88,7 @@ function StepButtons({ step, sub, here }: { step: GuideStep; sub: Subscription; 
   const { lang } = useLang();
   const { kind, external, deepLinks } = step;
   const link = (button: PanelButton, i: number, look: "main" | "chip" | "tile") => (
-    <LinkButton key={i} button={button} copies={kind === "install" && !here} store={kind === "install"} look={look} />
+    <LinkButton key={i} button={button} copies={kind !== "text" && !here} store={kind === "install"} look={look} />
   );
   const chips = (children: ReactNode) => <div className="flex flex-wrap justify-center gap-2 py-1">{children}</div>;
 
@@ -145,7 +145,7 @@ function Qr({ value, size = "size-52 short:size-40 tiny:size-32" }: { value: str
   );
 }
 
-function StepCard({ block, sub, here, svg }: { block: PanelBlock; sub: Subscription; here: boolean; svg: Record<string, string> }) {
+function StepCard({ step: { block, kind }, sub, here, svg }: { step: GuideStep; sub: Subscription; here: boolean; svg: Record<string, string> }) {
   const { lang } = useLang();
   return (
     <div className="glass-panel flex gap-3.5 rounded-3xl p-4">
@@ -158,7 +158,7 @@ function StepCard({ block, sub, here, svg }: { block: PanelBlock; sub: Subscript
         {block.buttons.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-2">
             {block.buttons.map((b, i) => (
-              <StepButton key={i} button={b} sub={sub} here={here} />
+              <StepButton key={i} button={b} sub={sub} here={here || kind === "text"} />
             ))}
           </div>
         )}
@@ -167,13 +167,14 @@ function StepCard({ block, sub, here, svg }: { block: PanelBlock; sub: Subscript
   );
 }
 
+/** here: opened on this device, not copied to pass on to another one. */
 function StepButton({ button, sub, here }: { button: PanelButton; sub: Subscription; here: boolean }) {
   const { t, lang } = useLang();
-  const [copied, copy] = useCopy(sub.subscriptionUrl);
+  const passed = button.type === "external" && !here;
+  const [copied, copy] = useCopy(passed ? button.link : sub.subscriptionUrl);
   const href = button.type === "subscriptionLink" ? deepLink(button.link, sub.subscriptionUrl) : button.link;
-  // another device takes the link by hand, not an app opened here
   const unavailable = button.type === "subscriptionLink" && (!here || !href);
-  if (button.type === "copyButton" || unavailable) {
+  if (button.type === "copyButton" || unavailable || passed) {
     return (
       <button type="button" onClick={copy} className={LINK_CHIP}>
         {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
@@ -265,8 +266,8 @@ export function Wizard({
       <>
         <Title title={app.name} hint={t("allSteps")} />
         <div className="flex flex-col gap-3">
-          {steps.map(({ block }, i) => (
-            <StepCard key={i} block={block} sub={sub} here={here} svg={config.svgLibrary} />
+          {steps.map((step, i) => (
+            <StepCard key={i} step={step} sub={sub} here={here} svg={config.svgLibrary} />
           ))}
         </div>
       </>
