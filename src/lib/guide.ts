@@ -52,30 +52,6 @@ export function guideSteps(blocks: PanelBlock[], fallbackAdd: PanelBlock): Guide
   return steps;
 }
 
-/**
- * An app's blocks by stage: up to the first one that adds the subscription the install, through the last such one
- * the adding, what follows (connect, pick a server) the finish.
- */
-export function splitBlocks(blocks: PanelBlock[]) {
-  const first = blocks.findIndex(adds);
-  if (first === -1) return { install: blocks, add: [], done: [] };
-  const last = blocks.findLastIndex(adds);
-  return { install: blocks.slice(0, first), add: blocks.slice(first, last + 1), done: blocks.slice(last + 1) };
-}
-
-/** Store links for the install step: every external button before the adding, else the first one anywhere. */
-export function installLinks(blocks: PanelBlock[]): PanelButton[] {
-  const external = (list: PanelBlock[]) => list.flatMap((b) => b.buttons).filter((b) => b.type === "external");
-  const first = blocks.findIndex(adds);
-  const own = first === -1 ? [] : external(blocks.slice(0, first));
-  return own.length ? own : external(blocks).slice(0, 1);
-}
-
-/** The button that opens the app with the subscription, if the config has one. */
-export function addButton(blocks: PanelBlock[]): PanelButton | undefined {
-  return blocks.flatMap((b) => b.buttons).find((b) => b.type === "subscriptionLink");
-}
-
 export function deepLink(template: string, subscriptionUrl: string): string {
   const happ = happTemplate(template, subscriptionUrl);
   if (happ !== undefined) return happ;

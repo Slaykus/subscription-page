@@ -1,14 +1,20 @@
-import { ArrowRight, Check, CircleCheck, CircleFadingPlus, CloudUpload, Copy, ListChecks, Plus } from "lucide-react";
+import { ArrowRight, Check, CircleCheck, CircleFadingPlus, CloudUpload, Copy, ExternalLink, ListChecks, Plus } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useState, type ReactNode } from "react";
 
-import { addButton, chooseApp, deepLink, installLinks, splitBlocks } from "../lib/guide";
+import { chooseApp, deepLink, guideSteps, type GuideStep } from "../lib/guide";
 import { useLang } from "../lib/i18n";
-import { pick, type AppConfig, type PanelBlock, type PanelButton, type PlatformKey, type Subscription } from "../lib/panel";
-import { Chip, GlassButton, HeroArt, LINK_CHIP, PulseButton, useCopy } from "../ui/kit";
+import { pick, type AppConfig, type PanelApp, type PanelBlock, type PanelButton, type PlatformKey, type Subscription } from "../lib/panel";
+import { GlassButton, HeroArt, LINK_CHIP, PulseButton, useCopy } from "../ui/kit";
+import { AppPicker, AppRow } from "./AppPicker";
 import { Header, PanelIcon } from "./parts";
+import { ProgressBar, StepList } from "./StepProgress";
 
-type Stage = "app" | "add" | "done" | "steps";
+type View = "step" | "apps" | "all";
+
+// this many downloads are equals: a grid, none of them the main one
+const GRID_FROM = 4;
+const LONG_TEXT = 240;
 
 const appKey = (platform: PlatformKey) => `subpage_app_${platform}`;
 const remembered = (platform: PlatformKey) => {
@@ -18,16 +24,6 @@ const remembered = (platform: PlatformKey) => {
     return null;
   }
 };
-
-function Screen({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-1 flex-col gap-6 motion-safe:animate-step short:gap-4">{children}</div>;
-}
-
-// on a phone every step's buttons take at least the tallest step's room (three buttons and the guide link), so the
-// art stands at the same height on each; a computer's panel fits its step instead, or the last one is mostly empty
-function Bottom({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-[244px] flex-col justify-end gap-2 tiny:min-h-0 lg:min-h-0">{children}</div>;
-}
 
 export function Title({ title, hint }: { title: string; hint: string }) {
   return (
@@ -39,40 +35,96 @@ export function Title({ title, hint }: { title: string; hint: string }) {
   );
 }
 
-/** A store link: opened on this device, copied to pass on to another one. */
-function StoreButton({ button, named, here }: { button: PanelButton; named: boolean; here: boolean }) {
-  const { t, lang } = useLang();
-  const [copied, copy] = useCopy(button.link);
-  const label = !here && copied ? t("copied") : named ? pick(button.text, lang) : t(here ? "installApp" : "appLink");
-  const icon = here ? <CloudUpload className="size-5" /> : copied ? <Check className="size-5" /> : <Copy className="size-5" />;
-  const props = here ? { href: button.link } : { onClick: copy };
-  const content = (
-    <>
-      {icon}
-      {label}
-    </>
-  );
-  return <PulseButton {...props}>{content}</PulseButton>;
-}
+const TILE =
+  "flex min-h-12 items-center gap-2 rounded-3xl border border-primary/35 bg-primary/15 px-4 py-2 text-left text-sm font-semibold text-primary transition-colors hover:bg-primary/20";
 
-/** Another store for the same app, smaller: opened here, copied for another device. */
-function StoreChip({ button, here, wide }: { button: PanelButton; here: boolean; wide: boolean }) {
+/** A guide's link: opened here, or copied to pass on to the device being set up. */
+function LinkButton({ button, copies, store, look }: { button: PanelButton; copies: boolean; store: boolean; look: "main" | "chip" | "tile" }) {
   const { t, lang } = useLang();
   const [copied, copy] = useCopy(button.link);
-  const className = `${LINK_CHIP} ${wide ? "w-full justify-center" : ""}`;
-  if (here) {
+  const Icon = copies ? (copied ? Check : Copy) : store ? CloudUpload : ExternalLink;
+  const label = copies && copied ? t("copied") : pick(button.text, lang);
+  if (look === "main") {
     return (
-      <a href={button.link} target="_blank" rel="noreferrer" className={className}>
-        <CloudUpload className="size-4" />
-        {pick(button.text, lang)}
-      </a>
+      <PulseButton {...(copies ? { onClick: copy } : { href: button.link })}>
+        <Icon className="size-5 shrink-0" />
+        <span className="min-w-0 wrap-anywhere">{label}</span>
+      </PulseButton>
     );
   }
-  return (
+  const className = look === "tile" ? TILE : LINK_CHIP;
+  const content = (
+    <>
+      <Icon className="size-4 shrink-0" />
+      <span className="min-w-0 wrap-anywhere">{label}</span>
+    </>
+  );
+  return copies ? (
     <button type="button" onClick={copy} className={className}>
-      {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-      {copied ? t("copied") : pick(button.text, lang)}
+      {content}
     </button>
+  ) : (
+    <a href={button.link} target="_blank" rel="noreferrer" className={className}>
+      {content}
+    </a>
+  );
+}
+
+function CopySubscription({ sub, main }: { sub: Subscription; main: boolean }) {
+  const { t } = useLang();
+  const [copied, copy] = useCopy(sub.subscriptionUrl);
+  const Button = main ? PulseButton : GlassButton;
+  return (
+    <Button onClick={copy}>
+      {copied ? <Check className="size-5" /> : <Copy className="size-5" />}
+      {copied ? t("copied") : t("copyLink")}
+    </Button>
+  );
+}
+
+/** What the step's buttons do, its main one first. */
+function StepButtons({ step, sub, here }: { step: GuideStep; sub: Subscription; here: boolean }) {
+  const { lang } = useLang();
+  const { kind, external, deepLinks } = step;
+  const link = (button: PanelButton, i: number, look: "main" | "chip" | "tile") => (
+    <LinkButton key={i} button={button} copies={kind === "install" && !here} store={kind === "install"} look={look} />
+  );
+  const chips = (children: ReactNode) => <div className="flex flex-wrap justify-center gap-2 py-1">{children}</div>;
+
+  if (kind === "add") {
+    // another device takes the subscription by the code above or a pasted link, not by an app link opened here
+    const opening = here
+      ? deepLinks.map((b) => ({ text: pick(b.text, lang), href: deepLink(b.link, sub.subscriptionUrl) })).filter((b) => b.href)
+      : [];
+    return (
+      <>
+        {opening[0] && (
+          <PulseButton href={opening[0].href}>
+            <Plus className="size-5 shrink-0" />
+            <span className="min-w-0 wrap-anywhere">{opening[0].text}</span>
+          </PulseButton>
+        )}
+        {(opening.length > 1 || external.length > 0) &&
+          chips(
+            <>
+              {opening.slice(1).map((b, i) => (
+                <a key={`open-${i}`} href={b.href} className={LINK_CHIP}>
+                  {b.text}
+                </a>
+              ))}
+              {external.map((b, i) => link(b, i, "chip"))}
+            </>,
+          )}
+        <CopySubscription sub={sub} main={!opening[0]} />
+      </>
+    );
+  }
+  if (external.length >= GRID_FROM) return <div className="mb-2 grid grid-cols-2 gap-2">{external.map((b, i) => link(b, i, "tile"))}</div>;
+  return (
+    <>
+      {external[0] && link(external[0], 0, "main")}
+      {external.length > 1 && chips(external.slice(1).map((b, i) => link(b, i, "chip")))}
+    </>
   );
 }
 
@@ -134,30 +186,7 @@ function StepButton({ button, sub }: { button: PanelButton; sub: Subscription })
   );
 }
 
-const STAGES = ["app", "add", "done"] as const;
-
-/** The computer's list of the guide's stages: the ones behind ticked, the current one in the accent; any can be opened. */
-function Stages({ platform, here, name, stage, onPick }: { platform: string; here: boolean; name: string; stage: Stage; onPick: (stage: Stage) => void }) {
-  const { t } = useLang();
-  const at = STAGES.indexOf(stage as (typeof STAGES)[number]);
-  return (
-    <div className="glass-panel flex flex-col gap-4 rounded-card p-5">
-      <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{here ? t("setupHere") : t("setupOn", { device: platform })}</span>
-      {STAGES.map((key, i) => (
-        <button key={key} type="button" onClick={() => onPick(key)} className="flex items-center gap-3 text-left">
-          <span
-            className={`flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-              i === at ? "bg-primary text-primary-foreground" : i < at ? "bg-primary/15 text-primary" : "bg-tint/[0.08] text-muted-foreground"
-            }`}
-          >
-            {i < at ? <Check className="size-4" /> : i + 1}
-          </span>
-          <span className={`text-sm ${i === at ? "font-bold" : "text-muted-foreground"}`}>{t(`stage_${key}`, { app: name })}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
+const STEP_ICON = { install: CloudUpload, add: CircleFadingPlus, text: ListChecks };
 
 export function Wizard({
   config,
@@ -175,37 +204,152 @@ export function Wizard({
   onLang: () => void;
 }) {
   const { t, lang } = useLang();
-  const [stage, setStage] = useState<Stage>("app");
+  const [view, setView] = useState<View>("step");
+  const [at, setAt] = useState(0);
   const [appName, setAppName] = useState(() => remembered(platform));
   const apps = config.platforms[platform]?.apps ?? [];
   const app = chooseApp(apps, appName);
-  const [linkCopied, copyLink] = useCopy(sub.subscriptionUrl);
+  const platformName = pick(config.platforms[platform]?.displayName, lang) || platform;
 
-  const back = () => (stage === "app" ? onExit() : setStage(stage === "done" ? "add" : "app"));
+  // a long step leaves the page scrolled: the next one starts from its top
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view, at]);
+
+  const back = () => {
+    if (view !== "step") setView("step");
+    else if (at > 0) setAt(at - 1);
+    else onExit();
+  };
   const header = <Header config={config} onLang={onLang} onBack={back} title={t("connecting")} />;
-  // under each step's buttons: the app's whole guide on one screen
-  const allSteps = (
-    <button
-      type="button"
-      onClick={() => setStage("steps")}
-      className="mx-auto flex items-center gap-1.5 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
-    >
-      <ListChecks className="size-4" />
-      {t("allSteps")}
-    </button>
-  );
 
-  // a computer: the stages on the left, the QR to go on with a phone under them, the step on the right
-  const wrap = (body: ReactNode) => (
-    <Screen>
+  if (!app) {
+    return (
+      <div className="flex flex-1 flex-col gap-6">
+        {header}
+        <Title title={platformName} hint={t("noApps")} />
+      </div>
+    );
+  }
+
+  const steps = guideSteps(app.blocks, {
+    title: { [lang]: t("addTitle") },
+    description: { [lang]: t("addHintCopy", { app: app.name }) },
+    buttons: [{ type: "copyButton", link: "", text: { [lang]: t("copyLink") } }],
+  });
+  const step = steps[at];
+  const last = at === steps.length - 1;
+  const open = (index: number) => {
+    setAt(index);
+    setView("step");
+  };
+  const pickApp = (picked: PanelApp) => {
+    setAppName(picked.name);
+    open(0);
+    try {
+      localStorage.setItem(appKey(platform), picked.name);
+    } catch {
+      // private mode: the choice lasts this visit
+    }
+  };
+  const appRow = apps.length > 1 && <AppRow app={app} onChange={() => setView("apps")} />;
+
+  let body: ReactNode;
+  if (view === "apps") body = <AppPicker apps={apps} current={app.name} onPick={pickApp} />;
+  else if (view === "all") {
+    body = (
+      <>
+        <Title title={app.name} hint={t("allSteps")} />
+        <div className="flex flex-col gap-3">
+          {steps.map(({ block }, i) => (
+            <StepCard key={i} block={block} sub={sub} svg={config.svgLibrary} />
+          ))}
+        </div>
+      </>
+    );
+  } else {
+    const { kind, block, external } = step;
+    const own = pick(block.description, lang);
+    // the guide speaks to the device being set up: on another one its buttons aren't here
+    const text = here
+      ? own
+      : kind === "add"
+        ? t("addHintOther", { app: app.name })
+        : kind === "install"
+          ? [own, t("appHintOther", { app: app.name })].filter(Boolean).join("\n\n")
+          : own;
+    const grid = kind !== "add" && external.length >= GRID_FROM;
+    const showsAppRow = at === 0 && apps.length > 1;
+    const svg = block.svgIconKey ? config.svgLibrary[block.svgIconKey] : undefined;
+    const finished = last && kind === "text";
+    // the step's own button leads, if it has one
+    const Next = kind === "add" || external.length > 0 ? GlassButton : PulseButton;
+    body = (
+      <>
+        {showsAppRow && <div className="lg:hidden">{appRow}</div>}
+        <div className="flex flex-col gap-2 px-3 text-center">
+          <h1 className="m-0 text-xl font-bold tracking-tight wrap-anywhere">{pick(block.title, lang)}</h1>
+          {text && <p className="m-0 text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">{text}</p>}
+        </div>
+        {kind === "add" && !here ? (
+          <div className="flex flex-1 items-center justify-center">
+            <Qr value={sub.subscriptionUrl} />
+          </div>
+        ) : (
+          <HeroArt
+            icon={finished ? CircleCheck : STEP_ICON[kind]}
+            tone={finished ? "success" : "primary"}
+            mark={!finished && svg ? <PanelIcon svg={svg} className="size-12" /> : undefined}
+            tight={showsAppRow || grid || kind === "add" || text.length > LONG_TEXT}
+          />
+        )}
+        <div className="flex flex-col gap-2">
+          <StepButtons step={step} sub={sub} here={here} />
+          {last ? (
+            <Next onClick={onExit}>
+              <Check className="size-5" />
+              {t("finish")}
+            </Next>
+          ) : (
+            <Next onClick={() => setAt(at + 1)}>
+              {t("next")}
+              <ArrowRight className="size-5" />
+            </Next>
+          )}
+          {/* a computer has every step in the list beside */}
+          {steps.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setView("all")}
+              className="mx-auto mt-2 flex items-center gap-1.5 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground lg:hidden"
+            >
+              <ListChecks className="size-4" />
+              {t("allSteps")}
+            </button>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  // a computer: the app and the steps on the left, the QR to go on with a phone under them, the step on the right
+  return (
+    <div className="flex flex-1 flex-col gap-6 short:gap-4">
       {header}
+      {view === "step" && steps.length > 1 && <ProgressBar at={at} total={steps.length} />}
       <div className="flex flex-1 gap-5 lg:flex-none lg:items-start">
-        <div className="hidden flex-1 flex-col gap-5 lg:flex">
-          {app && (
-            <Stages here={here} platform={pick(config.platforms[platform]?.displayName, lang) || platform} name={app.name} stage={stage} onPick={setStage} />
+        <div className="hidden min-w-0 flex-1 flex-col gap-5 lg:flex">
+          {appRow}
+          {steps.length > 1 && (
+            <StepList
+              caption={here ? t("setupHere") : t("setupOn", { device: platformName })}
+              titles={steps.map(({ block }) => pick(block.title, lang))}
+              at={at}
+              onPick={open}
+            />
           )}
           {/* the add step shows the subscription's own QR: one code on screen */}
-          {!(stage === "add" && !here) && (
+          {!(view === "step" && step.kind === "add" && !here) && (
             <div className="glass-panel flex items-center gap-5 rounded-card p-5">
               <Qr value={window.location.href} size="size-28" />
               <div className="flex flex-1 flex-col gap-1.5">
@@ -215,148 +359,15 @@ export function Wizard({
             </div>
           )}
         </div>
-        <div className="flex flex-1 flex-col gap-6 short:gap-4 lg:flex-[1.2] lg:glass-panel lg:rounded-card lg:p-7">{body}</div>
+        {/* a new key a step: it comes in anew and its buttons forget what was copied */}
+        <div
+          key={`${app.name}-${view}-${at}`}
+          className="flex min-w-0 flex-1 flex-col gap-6 motion-safe:animate-step short:gap-4 lg:min-h-[520px] lg:flex-[1.2] lg:glass-panel lg:rounded-card lg:p-7"
+        >
+          {body}
+        </div>
       </div>
-    </Screen>
-  );
-
-  if (!app) {
-    return wrap(
-      <>
-        <Title title={pick(config.platforms[platform]?.displayName, lang) || platform} hint={t("noApps")} />
-      </>,
-    );
-  }
-
-  const blocks = splitBlocks(app.blocks);
-  const downloads = installLinks(app.blocks);
-  const add = addButton(blocks.add);
-
-  if (stage === "steps") {
-    return wrap(
-      <>
-        <div className="lg:hidden">
-          <Title title={app.name} hint={t("allSteps")} />
-        </div>
-        {/* a computer's panel heads like the device picker: the icon in a disc, the words beside it */}
-        <div className="hidden items-start gap-4 lg:flex">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
-            <ListChecks className="size-6" strokeWidth={1.75} />
-          </span>
-          <div className="flex flex-col gap-1">
-            <h2 className="m-0 text-xl font-bold tracking-tight">{app.name}</h2>
-            <p className="m-0 text-sm text-muted-foreground">{t("allSteps")}</p>
-          </div>
-        </div>
-        <div className="flex flex-col gap-3">
-          {app.blocks.map((block, i) => (
-            <StepCard key={i} block={block} sub={sub} svg={config.svgLibrary} />
-          ))}
-        </div>
-      </>,
-    );
-  }
-
-  if (stage === "app") {
-    return wrap(
-      <>
-        <Title title={t("appTitle")} hint={t(here ? "appHint" : "appHintOther", { app: app.name })} />
-        {/* three store links and more: a smaller art keeps the step's buttons in view */}
-        <HeroArt icon={CloudUpload} small={downloads.length > 2} />
-        <Bottom>
-          {apps.length > 1 && (
-            <div className="mb-4 flex flex-wrap justify-center gap-2">
-              {apps.map((candidate) => (
-                <Chip
-                  key={candidate.name}
-                  active={candidate.name === app.name}
-                  onClick={() => {
-                    setAppName(candidate.name);
-                    try {
-                      localStorage.setItem(appKey(platform), candidate.name);
-                    } catch {
-                      // private mode: the choice lasts this visit
-                    }
-                  }}
-                >
-                  {candidate.name}
-                  {candidate.featured && <span className="size-1.5 rounded-full bg-primary" />}
-                </Chip>
-              ))}
-            </div>
-          )}
-          {downloads[0] && <StoreButton key={app.name} button={downloads[0]} named={downloads.length > 1} here={here} />}
-          {/* the other stores as chips under the main one; a lone one as wide as the buttons */}
-          {downloads.length > 1 && (
-            <div className="flex flex-wrap justify-center gap-2 py-1">
-              {downloads.slice(1).map((button, i) => (
-                <StoreChip key={`${app.name}-${i}`} button={button} here={here} wide={downloads.length === 2} />
-              ))}
-            </div>
-          )}
-          <GlassButton onClick={() => setStage("add")}>
-            {t("next")}
-            <ArrowRight className="size-5" />
-          </GlassButton>
-          {allSteps}
-        </Bottom>
-      </>,
-    );
-  }
-
-  if (stage === "add") {
-    const addHref = here && add ? deepLink(add.link, sub.subscriptionUrl) : "";
-    const hint = !here ? "addHintOther" : addHref ? "addHint" : "addHintCopy";
-    return wrap(
-      <>
-        <Title title={t("addTitle")} hint={t(hint, { app: app.name })} />
-        {here ? (
-          <HeroArt icon={CircleFadingPlus} />
-        ) : (
-          <div className="flex flex-1 items-center justify-center py-4">
-            <Qr value={sub.subscriptionUrl} />
-          </div>
-        )}
-        <Bottom>
-          {addHref ? (
-            <PulseButton href={addHref}>
-              <Plus className="size-5" />
-              {t("addTo", { app: app.name })}
-            </PulseButton>
-          ) : (
-            <PulseButton onClick={copyLink}>
-              {linkCopied ? <Check className="size-5" /> : <Copy className="size-5" />}
-              {linkCopied ? t("copied") : t("copyLink")}
-            </PulseButton>
-          )}
-          {addHref && (
-            <GlassButton onClick={copyLink}>
-              {linkCopied ? <Check className="size-5" /> : <Copy className="size-5" />}
-              {linkCopied ? t("copied") : t("copyLink")}
-            </GlassButton>
-          )}
-          <GlassButton onClick={() => setStage("done")}>
-            {t("next")}
-            <ArrowRight className="size-5" />
-          </GlassButton>
-          {allSteps}
-        </Bottom>
-      </>,
-    );
-  }
-
-  return wrap(
-    <>
-      <Title title={t("doneTitle")} hint={blocks.done[0] ? pick(blocks.done[0].description, lang) : t("doneHint", { app: app.name })} />
-      <HeroArt icon={CircleCheck} tone="success" />
-      <Bottom>
-        <PulseButton onClick={onExit}>
-          <Check className="size-5" />
-          {t("finish")}
-        </PulseButton>
-        {allSteps}
-      </Bottom>
-    </>,
+    </div>
   );
 }
 
