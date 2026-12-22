@@ -29,7 +29,7 @@ function show(apps: PanelApp[], here = true) {
   act(() =>
     root.render(
       <LangContext.Provider value={{ lang: "ru", t: translator("ru"), tn: pluralTranslator("ru") }}>
-        <Wizard config={config} sub={SUB} platform="linux" here={here} onExit={onExit} onLang={() => undefined} />
+        <Wizard config={config} links={{ canBuy: true }} sub={SUB} platform="linux" here={here} onExit={onExit} onLang={() => undefined} />
       </LangContext.Provider>,
     ),
   );

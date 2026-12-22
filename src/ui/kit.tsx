@@ -35,15 +35,23 @@ export function GlassButton(props: Action) {
   return <Pressable {...props} className={`${BASE} ${GLASS}`} />;
 }
 
-export function IconButton({ label, onClick, href, children }: Action & { label: string }) {
-  const className = "glass-control flex size-10 items-center justify-center rounded-full text-foreground";
+/** A header's button: the icon alone on a phone, with its words on a computer. */
+export function HeaderButton({ icon: Icon, label, text = label, onClick, href }: Omit<Action, "children"> & { icon: LucideIcon; label: string; text?: string }) {
+  const className =
+    "glass-control flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-full text-sm font-semibold text-foreground lg:pr-4 lg:pl-3.5";
+  const content = (
+    <>
+      <Icon className="size-[18px] shrink-0" />
+      <span className="hidden lg:inline">{text}</span>
+    </>
+  );
   return href ? (
     <a href={href} target="_blank" rel="noreferrer" aria-label={label} className={className}>
-      {children}
+      {content}
     </a>
   ) : (
     <button type="button" onClick={onClick} aria-label={label} className={className}>
-      {children}
+      {content}
     </button>
   );
 }

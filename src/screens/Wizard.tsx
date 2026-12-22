@@ -2,6 +2,7 @@ import { ArrowRight, Check, CircleCheck, CircleFadingPlus, CloudUpload, Copy, Ex
 import QRCode from "qrcode";
 import { useEffect, useState, type ReactNode } from "react";
 
+import type { Links } from "../lib/contacts";
 import { chooseApp, deepLink, guideSteps, type GuideStep } from "../lib/guide";
 import { useLang } from "../lib/i18n";
 import { pick, type AppConfig, type PanelApp, type PanelBlock, type PanelButton, type PlatformKey, type Subscription } from "../lib/panel";
@@ -190,6 +191,7 @@ const STEP_ICON = { install: CloudUpload, add: CircleFadingPlus, text: ListCheck
 
 export function Wizard({
   config,
+  links,
   sub,
   platform,
   here,
@@ -197,6 +199,7 @@ export function Wizard({
   onLang,
 }: {
   config: AppConfig;
+  links: Links;
   sub: Subscription;
   platform: PlatformKey;
   here: boolean;
@@ -221,7 +224,7 @@ export function Wizard({
     else if (at > 0) setAt(at - 1);
     else onExit();
   };
-  const header = <Header config={config} onLang={onLang} onBack={back} title={t("connecting")} />;
+  const header = <Header config={config} links={links} onLang={onLang} onBack={back} title={t("connecting")} />;
 
   if (!app) {
     return (
