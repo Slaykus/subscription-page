@@ -145,7 +145,7 @@ function Qr({ value, size = "size-52 short:size-40 tiny:size-32" }: { value: str
   );
 }
 
-function StepCard({ block, sub, svg }: { block: PanelBlock; sub: Subscription; svg: Record<string, string> }) {
+function StepCard({ block, sub, here, svg }: { block: PanelBlock; sub: Subscription; here: boolean; svg: Record<string, string> }) {
   const { lang } = useLang();
   return (
     <div className="glass-panel flex gap-3.5 rounded-3xl p-4">
@@ -153,12 +153,12 @@ function StepCard({ block, sub, svg }: { block: PanelBlock; sub: Subscription; s
         <PanelIcon svg={block.svgIconKey ? svg[block.svgIconKey] : undefined} />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="text-base font-bold">{pick(block.title, lang)}</span>
-        <span className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">{pick(block.description, lang)}</span>
+        <span className="text-base font-bold wrap-anywhere">{pick(block.title, lang)}</span>
+        <span className="text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">{pick(block.description, lang)}</span>
         {block.buttons.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-2">
             {block.buttons.map((b, i) => (
-              <StepButton key={i} button={b} sub={sub} />
+              <StepButton key={i} button={b} sub={sub} here={here} />
             ))}
           </div>
         )}
@@ -167,11 +167,12 @@ function StepCard({ block, sub, svg }: { block: PanelBlock; sub: Subscription; s
   );
 }
 
-function StepButton({ button, sub }: { button: PanelButton; sub: Subscription }) {
+function StepButton({ button, sub, here }: { button: PanelButton; sub: Subscription; here: boolean }) {
   const { t, lang } = useLang();
   const [copied, copy] = useCopy(sub.subscriptionUrl);
   const href = button.type === "subscriptionLink" ? deepLink(button.link, sub.subscriptionUrl) : button.link;
-  const unavailable = button.type === "subscriptionLink" && !href;
+  // another device takes the link by hand, not an app opened here
+  const unavailable = button.type === "subscriptionLink" && (!here || !href);
   if (button.type === "copyButton" || unavailable) {
     return (
       <button type="button" onClick={copy} className={LINK_CHIP}>
@@ -265,7 +266,7 @@ export function Wizard({
         <Title title={app.name} hint={t("allSteps")} />
         <div className="flex flex-col gap-3">
           {steps.map(({ block }, i) => (
-            <StepCard key={i} block={block} sub={sub} svg={config.svgLibrary} />
+            <StepCard key={i} block={block} sub={sub} here={here} svg={config.svgLibrary} />
           ))}
         </div>
       </>

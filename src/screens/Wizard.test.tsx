@@ -152,6 +152,13 @@ describe("Wizard", () => {
     expect(onExit).toHaveBeenCalledOnce();
   });
 
+  it("opens no app here from another device's whole guide", () => {
+    show([LONG], false);
+    press("Вся инструкция");
+    expect(host.querySelector('a[href^="app:"]')).toBeNull();
+    expect(labelled("Скопировать ссылку").length).toBeGreaterThan(0);
+  });
+
   it("numbers nothing in a guide of one step", () => {
     show([{ name: "One", blocks: [block("Добавьте", open)] }]);
     expect(host.textContent).not.toContain("Шаг 1");
