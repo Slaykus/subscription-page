@@ -8,7 +8,7 @@ import { LINK_CHIP, PulseButton } from "../ui/kit";
 
 type Kind = "expired" | "limited" | "disabled";
 // the card's colors: its alert, grey when switched off
-const DISC = { error: "bg-error/15 text-error", warning: "bg-warning/15 text-warning", muted: "bg-white/10 text-muted-foreground" };
+const DISC = { error: "bg-error/15 text-error", warning: "bg-warning/15 text-warning", muted: "bg-tint/10 text-muted-foreground" };
 const ICON: Record<Kind, LucideIcon> = { expired: Clock, limited: Gauge, disabled: Ban };
 
 interface Step {
@@ -60,7 +60,7 @@ export function DesktopInactive({ sub, links, status = true }: { sub: Subscripti
         <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t(toSupport ? "whatToDo" : "howToRenew")}</span>
         {steps.map((step, i) => (
           <div key={i} className="flex gap-3">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06] text-sm font-bold">{i + 1}</span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-tint/[0.06] text-sm font-bold">{i + 1}</span>
             <div className="flex min-w-0 flex-col gap-2 pt-1">
               <span className="text-sm">{step.text}</span>
               {step.links && (

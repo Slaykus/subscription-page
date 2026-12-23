@@ -49,7 +49,7 @@ function Centered({ icon, tone = "warning", title, hint, children }: { icon: typ
 
 // what the cabinet would change on screen is all set by hand: nothing to wait for
 const ownLookComplete = (own: Appearance) =>
-  !!own.brandName && !!own.logoUrl && !!own.primaryColor && (own.shaderEnabled === false || !!own.shaderBase);
+  !!own.brandName && !!own.logoUrl && !!own.primaryColor && (own.backgroundMode === "SOLID" || !!own.shaderBase);
 
 // an error screen before the panel's config arrived still carries the shop's name and logo
 const bareConfig = (lang: string): AppConfig => ({ locales: [lang], brandingSettings: { title: "" }, svgLibrary: {}, platforms: {} });
@@ -63,7 +63,7 @@ export function App({ boot }: { boot: Boot }) {
   const [lang, setLang] = useState("en");
   const [wizard, setWizard] = useState<{ platform: PlatformKey; here: boolean } | null>(null);
   const here = useMemo(() => detectPlatform(navigator.userAgent, navigator.maxTouchPoints), []);
-  const [toOpen] = useState(() => linkToOpen(location.hash));
+  const [toOpen] = useState(() => linkToOpen(location.hash, boot.sub?.subscriptionUrl));
 
   useEffect(() => {
     boot.config.then(
@@ -109,16 +109,11 @@ export function App({ boot }: { boot: Boot }) {
   };
 
   const links = resolveLinks(extras, contacts, config?.brandingSettings.supportUrl);
-  // the header's support button takes the link remnashop.json or the shop names over the panel's
-  const brand = (c: AppConfig, l: Appearance) => {
-    const out = withBranding(c, l);
-    return { ...out, brandingSettings: { ...out.brandingSettings, supportUrl: links.supportUrl } };
-  };
-  const branded = look && brand(config ?? bareConfig(lang), look);
+  const branded = look && withBranding(config ?? bareConfig(lang), look);
   const errorScreen = (icon: typeof SearchX, title: string, hint: string, action?: ReactNode) =>
     branded && (
       <>
-        <Header config={branded} onLang={cycleLang} />
+        <Header config={branded} links={links} onLang={cycleLang} />
         <Centered icon={icon} title={title} hint={hint}>
           {action}
         </Centered>
@@ -145,7 +140,7 @@ export function App({ boot }: { boot: Boot }) {
     // sent here from a Mini App, which can't open an app: a tap opens it, browsers drop a scripted jump to an app scheme
     body = (
       <>
-        <Header config={brand(config, look)} onLang={cycleLang} />
+        <Header config={withBranding(config, look)} links={links} onLang={cycleLang} />
         <Centered icon={CircleFadingPlus} tone="primary" title={ctx.t("addTitle")} hint={ctx.t("addHint", { app: opening.name })}>
           <PulseButton href={toOpen}>
             <Plus className="size-5" />
@@ -155,11 +150,11 @@ export function App({ boot }: { boot: Boot }) {
       </>
     );
   else if (wizard)
-    body = <Wizard key={`${wizard.platform}-${wizard.here}`} config={brand(config, look)} sub={boot.sub} {...wizard} onExit={() => setWizard(null)} onLang={cycleLang} />;
+    body = <Wizard key={`${wizard.platform}-${wizard.here}`} config={withBranding(config, look)} links={links} sub={boot.sub} {...wizard} onExit={() => setWizard(null)} onLang={cycleLang} />;
   else
     body = (
       <Home
-        config={brand(config, look)}
+        config={withBranding(config, look)}
         sub={boot.sub}
         links={links}
         here={here}
@@ -170,7 +165,10 @@ export function App({ boot }: { boot: Boot }) {
 
   return (
     <LangContext.Provider value={ctx}>
-      {look && look.shaderEnabled !== false && <ShaderBackground stops={shaderStops(look)} />}
+      {look && look.backgroundMode !== "SOLID" && (
+        // a mode change mounts a new context: still and animated loops start differently
+        <ShaderBackground key={look.backgroundMode} stops={shaderStops(look)} still={look.backgroundMode === "STATIC"} />
+      )}
       <div className="relative min-h-dvh">
         <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-[max(16px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))] lg:max-w-5xl lg:pt-8">
           {body}

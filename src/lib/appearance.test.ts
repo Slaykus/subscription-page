@@ -1,12 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { fetchCabinetAppearance, mergeAppearance, rememberedCabinetAppearance, sanitize, shaderStops, withBranding } from "./appearance";
+import { fetchCabinetAppearance, mergeAppearance, rememberedCabinetAppearance, sanitize, shaderStops, supportedCss, withBranding } from "./appearance";
 
 describe("mergeAppearance", () => {
   it("takes each field from the first layer that has it", () => {
     const explicit = { primaryColor: "#ff0000", brandName: null };
-    const shop = { primaryColor: "#00ff00", brandName: "Shop", shaderEnabled: false };
-    expect(mergeAppearance(explicit, shop)).toEqual({ primaryColor: "#ff0000", brandName: "Shop", shaderEnabled: false, logoUrls: [] });
+    const shop = { primaryColor: "#00ff00", brandName: "Shop", backgroundMode: "SOLID" as const };
+    expect(mergeAppearance(explicit, shop)).toEqual({ primaryColor: "#ff0000", brandName: "Shop", backgroundMode: "SOLID", logoUrls: [] });
+  });
+
+  it("merges theme colors one by one", () => {
+    const look = mergeAppearance({ themeColors: { foreground: "#000000" } }, { themeColors: { foreground: "#ffffff", tint: "#000000" } });
+    expect(look.themeColors).toEqual({ foreground: "#000000", tint: "#000000" });
   });
 
   it("keeps every layer's logo in order, so a dead one gives way to the next", () => {
@@ -45,6 +50,24 @@ describe("fetchCabinetAppearance and rememberedCabinetAppearance", () => {
     vi.unstubAllGlobals();
   });
 
+  it("takes the cabinet's background mode, theme and the part of its CSS this page has", async () => {
+    localStorage.clear();
+    const themed = {
+      ...answer,
+      background_mode: "STATIC",
+      theme_colors: { foreground: "#101010", tint: "#000000" },
+      custom_css: ":root { --radius-card: 8px } .bottom-nav { display: none }",
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(themed))));
+    expect(await fetchCabinetAppearance("https://cabinet.example")).toMatchObject({
+      backgroundMode: "STATIC",
+      themeColors: { foreground: "#101010", tint: "#000000" },
+      customCss: ":root{--radius-card:8px}",
+    });
+    expect(rememberedCabinetAppearance()?.customCss).toBe(":root{--radius-card:8px}");
+    vi.unstubAllGlobals();
+  });
+
   it("is null while the cabinet is down, and nothing is remembered on a first visit", async () => {
     localStorage.clear();
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
@@ -57,7 +80,7 @@ describe("fetchCabinetAppearance and rememberedCabinetAppearance", () => {
 describe("sanitize", () => {
   it("drops fields that don't hold what they should", () => {
     expect(
-      sanitize({ brandName: "  ", primaryColor: "red", shaderBase: "#12", shaderTones: ["#101010", "nope"], logoUrl: "javascript:alert(1)", shaderEnabled: "yes" }),
+      sanitize({ brandName: "  ", primaryColor: "red", shaderBase: "#12", shaderTones: ["#101010", "nope"], logoUrl: "javascript:alert(1)", shaderEnabled: "yes", backgroundMode: "BLUR", themeColors: { foreground: "red", sidebar: "#000000" }, customCss: ".x { color: red }" }),
     ).toEqual({ shaderTones: ["#101010", null] });
   });
 
@@ -66,7 +89,49 @@ describe("sanitize", () => {
       brandName: "My VPN",
       primaryColor: "#A78BFA",
       logoUrl: "https://x.example/l.svg",
-      shaderEnabled: false,
+      backgroundMode: "SOLID",
     });
+  });
+
+  it("prefers the background mode to the older shader switch", () => {
+    expect(sanitize({ backgroundMode: "STATIC", shaderEnabled: true }).backgroundMode).toBe("STATIC");
+    expect(sanitize({ shaderEnabled: true }).backgroundMode).toBe("ANIMATED");
+  });
+
+  it("keeps only the theme colors this page has", () => {
+    expect(sanitize({ themeColors: { foreground: "#111111", tint: "#00000080", sidebar: "#ffffff", error: "red" } }).themeColors).toEqual({
+      foreground: "#111111",
+      tint: "#00000080",
+    });
+  });
+});
+
+describe("supportedCss", () => {
+  it("keeps the page's variables set on :root or html", () => {
+    expect(supportedCss(":root, html { --color-foreground: #111; --radius-card: 8px; }")).toBe(":root{--color-foreground:#111;--radius-card:8px}");
+  });
+
+  it("drops the cabinet's selectors, other properties and unknown variables", () => {
+    const css = `
+      /* the cabinet's nav */
+      .bottom-nav { background: red; }
+      :root { color: red; --sidebar-width: 20px; --color-primary: #ff0000 }
+      body { --color-foreground: #000; }
+    `;
+    expect(supportedCss(css)).toBe(":root{--color-primary:#ff0000}");
+  });
+
+  it("drops what applies only somewhere or loads anything", () => {
+    const css = `
+      @import url("https://evil.example/x.css");
+      @media (min-width: 600px) { :root { --color-foreground: #000 } }
+      :root { --color-surface: url(https://evil.example/p.png); --color-well: #0000003d }
+    `;
+    expect(supportedCss(css)).toBe(":root{--color-well:#0000003d}");
+  });
+
+  it("gives nothing for CSS with nothing this page has", () => {
+    expect(supportedCss(".card { border-radius: 0 }")).toBeUndefined();
+    expect(supportedCss(42)).toBeUndefined();
   });
 });

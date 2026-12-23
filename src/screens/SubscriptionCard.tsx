@@ -13,7 +13,7 @@ const BAR_TONE = {
   warning: "bg-warning shadow-[0_0_10px_var(--color-warning)]",
   error: "bg-error shadow-[0_0_10px_var(--color-error)]",
 };
-const DOT_TONE = { ok: "bg-white/50", warning: "bg-warning", error: "bg-error" };
+const DOT_TONE = { ok: "bg-tint/50", warning: "bg-warning", error: "bg-error" };
 // a card with nothing to hurry about gets a long primary arc running slowly round it
 const FINE_EDGE = "glow [--glow-duration:5s] [--glow-from:0%] motion-reduce:ring-2 motion-reduce:ring-primary";
 
@@ -54,7 +54,7 @@ export function SubscriptionCard({ sub, logoUrl }: { sub: Subscription; logoUrl?
   return (
     <div className={`@container/card relative w-full rounded-card ${!alert ? FINE_EDGE : ""}`}>
       <div
-        className={`relative flex w-full flex-col overflow-hidden rounded-card border border-white/[0.14] bg-white/[0.06] backdrop-blur-xl backdrop-saturate-150 ${
+        className={`relative flex w-full flex-col overflow-hidden rounded-card border border-tint/[0.14] bg-tint/[0.06] backdrop-blur-xl backdrop-saturate-150 ${
           inactive ? "text-muted-foreground" : "text-foreground"
         }`}
       >
@@ -96,7 +96,7 @@ export function SubscriptionCard({ sub, logoUrl }: { sub: Subscription; logoUrl?
             </div>
             {ratio !== null && (
               <div className="h-[clamp(10px,2.8cqw,14px)] overflow-hidden rounded-full bg-black/[0.28]">
-                <div className={`h-full rounded-full ${inactive ? "bg-white/25" : BAR_TONE[trafficTone]}`} style={{ width: `${(1 - ratio) * 100}%` }} />
+                <div className={`h-full rounded-full ${inactive ? "bg-tint/25" : BAR_TONE[trafficTone]}`} style={{ width: `${(1 - ratio) * 100}%` }} />
               </div>
             )}
             {/* used up: the strip says why; the empty line keeps the traffic where it stands */}
