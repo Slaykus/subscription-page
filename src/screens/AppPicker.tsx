@@ -32,6 +32,19 @@ export function AppRow({ app, onChange }: { app: PanelApp; onChange: () => void 
   );
 }
 
+/** The same on a phone: a line's end, there on every step. */
+export function AppLine({ app, onChange }: { app: PanelApp; onChange: () => void }) {
+  const { t } = useLang();
+  return (
+    <>
+      <span className="ml-auto min-w-0 truncate text-muted-foreground">{app.name}</span>
+      <button type="button" onClick={onChange} className="h-8 shrink-0 rounded-full bg-tint/[0.08] px-3 transition-colors hover:bg-tint/[0.12]">
+        {t("change")}
+      </button>
+    </>
+  );
+}
+
 /** Every app of the platform, the recommended one first. */
 export function AppPicker({ apps, current, onPick }: { apps: PanelApp[]; current: string; onPick: (app: PanelApp) => void }) {
   const { t } = useLang();

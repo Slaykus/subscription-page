@@ -7,7 +7,7 @@ import { chooseApp, deepLink, guideSteps, type GuideStep } from "../lib/guide";
 import { useLang } from "../lib/i18n";
 import { pick, type AppConfig, type PanelApp, type PanelBlock, type PanelButton, type PlatformKey, type Subscription } from "../lib/panel";
 import { GlassButton, HeroArt, LINK_CHIP, PulseButton, useCopy } from "../ui/kit";
-import { AppPicker, AppRow } from "./AppPicker";
+import { AppLine, AppPicker, AppRow } from "./AppPicker";
 import { Header, PanelIcon } from "./parts";
 import { ProgressBar, StepList } from "./StepProgress";
 
@@ -15,7 +15,12 @@ type View = "step" | "apps" | "all";
 
 // this many downloads are equals: a grid, none of them the main one
 const GRID_FROM = 4;
-const LONG_TEXT = 240;
+// one place for every step's text and picture, as much as a step full of buttons leaves: a text up to this long moves nothing
+const TEXT = "min-h-[clamp(3lh,calc(100dvh-730px),5lh)] text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground compact:min-h-0 lg:min-h-[5lh]";
+const ART = "flex shrink-0 items-center justify-center";
+const ICON = "h-[clamp(96px,calc(100dvh-610px),160px)] compact:hidden lg:h-36";
+// taller than an icon's place, about the same middle
+const CODE = "-my-4 compact:my-0 compact:flex-1 lg:-my-6";
 
 // the panel requires a description: a step saved without one carries its title there
 const ownText = ({ title, description }: PanelBlock, lang: string) => {
@@ -135,8 +140,8 @@ function StepButtons({ step, sub, here }: { step: GuideStep; sub: Subscription; 
   );
 }
 
-// size: its own on desktop; on a phone's step it shrinks with the screen's height
-function Qr({ value, size = "size-52 short:size-40 tiny:size-32" }: { value: string; size?: string }) {
+// size: its own on desktop; on a very short phone's step it is smaller
+function Qr({ value, size = "size-48 tiny:size-32" }: { value: string; size?: string }) {
   const [src, setSrc] = useState("");
   useEffect(() => {
     void QRCode.toDataURL(value, { margin: 1, width: 400 }).then(setSrc);
@@ -268,7 +273,6 @@ export function Wizard({
       // private mode: the choice lasts this visit
     }
   };
-  const appRow = apps.length > 1 && <AppRow app={app} onChange={() => setView("apps")} />;
 
   let body: ReactNode;
   if (view === "apps") body = <AppPicker apps={apps} current={app.name} onPick={pickApp} />;
@@ -293,33 +297,35 @@ export function Wizard({
         : [kind === "install" && own, (kind === "install" || installs) && t("appHintOther", { app: app.name }), kind === "add" && t("addHintOther", { app: app.name })]
             .filter(Boolean)
             .join("\n\n");
-    const grid = kind !== "add" && external.length >= GRID_FROM;
-    const showsAppRow = at === 0 && apps.length > 1;
     const svg = block.svgIconKey ? config.svgLibrary[block.svgIconKey] : undefined;
     const finished = last && kind === "text";
     // the step's own button leads, if it has one
     const Next = kind === "add" || external.length > 0 ? GlassButton : PulseButton;
+    // the title, the picture and "next" stand in the same places on every step; what changes comes in anew
     body = (
       <>
-        {showsAppRow && <div className="lg:hidden">{appRow}</div>}
-        <div className="flex flex-col gap-2 px-3 text-center">
+        <div key={`text-${at}`} className="flex flex-col gap-2 px-3 text-center motion-safe:animate-step">
           <h1 className="m-0 text-xl font-bold tracking-tight wrap-anywhere">{pick(block.title, lang)}</h1>
-          {text && <p className="m-0 text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">{text}</p>}
+          <p className={`m-0 ${TEXT}`}>{text}</p>
         </div>
         {kind === "add" && !here ? (
-          <div className="flex flex-1 items-center justify-center">
+          <div key={`art-${at}`} className={`${ART} ${CODE} motion-safe:animate-step`}>
             <Qr value={sub.subscriptionUrl} />
           </div>
         ) : (
-          <HeroArt
-            icon={finished ? CircleCheck : STEP_ICON[kind]}
-            tone={finished ? "success" : "primary"}
-            mark={!finished && svg ? <PanelIcon svg={svg} className="size-12" /> : undefined}
-            tight={showsAppRow || grid || kind === "add" || text.length > LONG_TEXT}
-          />
+          <div key={`art-${at}`} className={`${ART} ${ICON} motion-safe:animate-step`}>
+            <HeroArt
+              icon={finished ? CircleCheck : STEP_ICON[kind]}
+              tone={finished ? "success" : "primary"}
+              mark={!finished && svg ? <PanelIcon svg={svg} className="size-12" /> : undefined}
+              tight
+            />
+          </div>
         )}
-        <div className="flex flex-col gap-2">
-          <StepButtons step={step} sub={sub} here={here} />
+        <div className="mt-auto flex flex-col gap-2">
+          <div key={at} className="flex flex-col gap-2 empty:hidden motion-safe:animate-step">
+            <StepButtons step={step} sub={sub} here={here} />
+          </div>
           {last ? (
             <Next onClick={onExit}>
               <Check className="size-5" />
@@ -349,10 +355,14 @@ export function Wizard({
   return (
     <div className="flex flex-1 flex-col gap-6 short:gap-4">
       {header}
-      {view === "step" && <ProgressBar at={at} total={steps.length} />}
-      <div className="flex flex-1 gap-5 lg:flex-none lg:items-start">
+      {view === "step" && (
+        <ProgressBar at={at} total={steps.length}>
+          {apps.length > 1 && <AppLine app={app} onChange={() => setView("apps")} />}
+        </ProgressBar>
+      )}
+      <div className="flex flex-1 gap-5 lg:flex-none">
         <div className="hidden min-w-0 flex-1 flex-col gap-5 lg:flex">
-          {appRow}
+          {apps.length > 1 && <AppRow app={app} onChange={() => setView("apps")} />}
           <StepList
             caption={here ? t("setupHere") : t("setupOn", { device: platformName })}
             titles={steps.map(({ block }) => pick(block.title, lang))}
@@ -370,10 +380,9 @@ export function Wizard({
             </div>
           )}
         </div>
-        {/* a new key a step: it comes in anew and its buttons forget what was copied */}
         <div
-          key={`${app.name}-${view}-${at}`}
-          className="flex min-w-0 flex-1 flex-col gap-6 motion-safe:animate-step short:gap-4 lg:min-h-[520px] lg:flex-[1.2] lg:glass-panel lg:rounded-card lg:p-7"
+          key={`${app.name}-${view}`}
+          className="flex min-w-0 flex-1 flex-col gap-6 motion-safe:animate-step short:gap-4 lg:min-h-[640px] lg:flex-[1.2] lg:glass-panel lg:rounded-card lg:p-7"
         >
           {body}
         </div>

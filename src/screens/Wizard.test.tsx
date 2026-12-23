@@ -92,6 +92,21 @@ describe("Wizard", () => {
     expect(localStorage.getItem("subpage_app_linux")).toBe("Short");
   });
 
+  // the phone's line under the progress and the computer's row
+  it("names the app and changes it from any step", () => {
+    show([LONG, SHORT]);
+    expect(labelled("Сменить")).toHaveLength(2);
+    press("Дальше");
+    expect(labelled("Сменить")).toHaveLength(2);
+  });
+
+  it("keeps what is under the step in place from step to step", () => {
+    show([LONG]);
+    const whole = labelled("Вся инструкция")[0];
+    press("Дальше");
+    expect(labelled("Вся инструкция")[0]).toBe(whole);
+  });
+
   it("offers no app choice for a single app", () => {
     show([LONG]);
     expect(labelled("Сменить")).toHaveLength(0);
