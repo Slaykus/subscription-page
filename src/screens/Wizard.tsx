@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Links } from "../lib/contacts";
 import { chooseApp, deepLink, guideSteps, type GuideStep } from "../lib/guide";
 import { useLang } from "../lib/i18n";
-import { pick, type AppConfig, type PanelApp, type PanelButton, type PlatformKey, type Subscription } from "../lib/panel";
+import { pick, type AppConfig, type PanelApp, type PanelBlock, type PanelButton, type PlatformKey, type Subscription } from "../lib/panel";
 import { GlassButton, HeroArt, LINK_CHIP, PulseButton, useCopy } from "../ui/kit";
 import { AppPicker, AppRow } from "./AppPicker";
 import { Header, PanelIcon } from "./parts";
@@ -16,6 +16,12 @@ type View = "step" | "apps" | "all";
 // this many downloads are equals: a grid, none of them the main one
 const GRID_FROM = 4;
 const LONG_TEXT = 240;
+
+// the panel requires a description: a step saved without one carries its title there
+const ownText = ({ title, description }: PanelBlock, lang: string) => {
+  const text = pick(description, lang);
+  return text === pick(title, lang) ? "" : text;
+};
 
 const appKey = (platform: PlatformKey) => `subpage_app_${platform}`;
 const remembered = (platform: PlatformKey) => {
@@ -147,6 +153,7 @@ function Qr({ value, size = "size-52 short:size-40 tiny:size-32" }: { value: str
 
 function StepCard({ step: { block, kind }, sub, here, svg }: { step: GuideStep; sub: Subscription; here: boolean; svg: Record<string, string> }) {
   const { lang } = useLang();
+  const text = ownText(block, lang);
   return (
     <div className="glass-panel flex gap-3.5 rounded-3xl p-4">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
@@ -154,7 +161,7 @@ function StepCard({ step: { block, kind }, sub, here, svg }: { step: GuideStep; 
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="text-base font-bold wrap-anywhere">{pick(block.title, lang)}</span>
-        <span className="text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">{pick(block.description, lang)}</span>
+        {text && <span className="text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">{text}</span>}
         {block.buttons.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-2">
             {block.buttons.map((b, i) => (
@@ -237,11 +244,15 @@ export function Wizard({
     );
   }
 
-  const steps = guideSteps(app.blocks, {
-    title: { [lang]: t("addTitle") },
-    description: { [lang]: t("addHintCopy", { app: app.name }) },
-    buttons: [{ type: "copyButton", link: "", text: { [lang]: t("copyLink") } }],
-  });
+  const steps = guideSteps(
+    app.blocks,
+    {
+      title: { [lang]: t("addTitle") },
+      description: { [lang]: t("addHintCopy", { app: app.name }) },
+      buttons: [{ type: "copyButton", link: "", text: { [lang]: t("copyLink") } }],
+    },
+    { title: { [lang]: t("doneTitle") }, description: { [lang]: t("doneHint", { app: app.name }) }, buttons: [] },
+  );
   const step = steps[at];
   const last = at === steps.length - 1;
   const open = (index: number) => {
@@ -273,16 +284,15 @@ export function Wizard({
       </>
     );
   } else {
-    const { kind, block, external } = step;
-    const own = pick(block.description, lang);
+    const { kind, installs, block, external } = step;
+    const own = ownText(block, lang);
     // the guide speaks to the device being set up: on another one its buttons aren't here
-    const text = here
-      ? own
-      : kind === "add"
-        ? t("addHintOther", { app: app.name })
-        : kind === "install"
-          ? [own, t("appHintOther", { app: app.name })].filter(Boolean).join("\n\n")
-          : own;
+    const text =
+      here || kind === "text"
+        ? own
+        : [kind === "install" && own, (kind === "install" || installs) && t("appHintOther", { app: app.name }), kind === "add" && t("addHintOther", { app: app.name })]
+            .filter(Boolean)
+            .join("\n\n");
     const grid = kind !== "add" && external.length >= GRID_FROM;
     const showsAppRow = at === 0 && apps.length > 1;
     const svg = block.svgIconKey ? config.svgLibrary[block.svgIconKey] : undefined;
@@ -322,16 +332,14 @@ export function Wizard({
             </Next>
           )}
           {/* a computer has every step in the list beside */}
-          {steps.length > 1 && (
-            <button
-              type="button"
-              onClick={() => setView("all")}
-              className="mx-auto mt-2 flex items-center gap-1.5 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground lg:hidden"
-            >
-              <ListChecks className="size-4" />
-              {t("allSteps")}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setView("all")}
+            className="mx-auto mt-2 flex items-center gap-1.5 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground lg:hidden"
+          >
+            <ListChecks className="size-4" />
+            {t("allSteps")}
+          </button>
         </div>
       </>
     );
@@ -341,18 +349,16 @@ export function Wizard({
   return (
     <div className="flex flex-1 flex-col gap-6 short:gap-4">
       {header}
-      {view === "step" && steps.length > 1 && <ProgressBar at={at} total={steps.length} />}
+      {view === "step" && <ProgressBar at={at} total={steps.length} />}
       <div className="flex flex-1 gap-5 lg:flex-none lg:items-start">
         <div className="hidden min-w-0 flex-1 flex-col gap-5 lg:flex">
           {appRow}
-          {steps.length > 1 && (
-            <StepList
-              caption={here ? t("setupHere") : t("setupOn", { device: platformName })}
-              titles={steps.map(({ block }) => pick(block.title, lang))}
-              at={at}
-              onPick={open}
-            />
-          )}
+          <StepList
+            caption={here ? t("setupHere") : t("setupOn", { device: platformName })}
+            titles={steps.map(({ block }) => pick(block.title, lang))}
+            at={at}
+            onPick={open}
+          />
           {/* the add step shows the subscription's own QR: one code on screen */}
           {!(view === "step" && step.kind === "add" && !here) && (
             <div className="glass-panel flex items-center gap-5 rounded-card p-5">

@@ -11,11 +11,13 @@ describe("guideSteps", () => {
   const get = block(button("external"));
   const add = block(button("subscriptionLink", "app://{{SUBSCRIPTION_LINK}}"));
   const text = block();
-  const kinds = (blocks: PanelBlock[]) => guideSteps(blocks, own).map((s) => s.kind);
+  const done = block();
+  const both = block(button("external"), button("subscriptionLink", "app://{{SUBSCRIPTION_LINK}}"));
+  const kinds = (blocks: PanelBlock[]) => guideSteps(blocks, own, done).map((s) => s.kind);
 
   it("keeps every block as its own step, in order", () => {
     const blocks = [get, text, add, text, text];
-    expect(guideSteps(blocks, own).map((s) => s.block)).toEqual(blocks);
+    expect(guideSteps(blocks, own, done).map((s) => s.block)).toEqual(blocks);
     expect(kinds(blocks)).toEqual(["install", "text", "add", "text", "text"]);
   });
 
@@ -24,19 +26,30 @@ describe("guideSteps", () => {
   });
 
   it("adds where a block has both a store and an app link", () => {
-    const both = block(button("external"), button("subscriptionLink", "app://{{SUBSCRIPTION_LINK}}"));
-    expect(kinds([both])).toEqual(["add"]);
-    expect(guideSteps([both], own)[0]).toMatchObject({ external: [both.buttons[0]], deepLinks: [both.buttons[1]] });
+    expect(kinds([both, text])).toEqual(["add", "text"]);
+    expect(guideSteps([both], own, done)[0]).toMatchObject({ external: [both.buttons[0]], deepLinks: [both.buttons[1]] });
   });
 
   it("inserts the adding after the install when no block adds", () => {
     expect(kinds([text, get, get, text])).toEqual(["text", "install", "add", "text", "text"]);
-    expect(guideSteps([get], own)[1].block).toBe(own);
+    expect(guideSteps([get], own, done)[1].block).toBe(own);
   });
 
   it("adds at the end when there is nothing to install", () => {
-    expect(kinds([text])).toEqual(["text", "add"]);
-    expect(kinds([])).toEqual(["add"]);
+    expect(kinds([text])).toEqual(["text", "add", "text"]);
+    expect(kinds([])).toEqual(["add", "text"]);
+  });
+
+  it("ends with turning the VPN on when the guide stops at the adding", () => {
+    const steps = guideSteps([get, add], own, done);
+    expect(steps).toHaveLength(3);
+    expect(steps[2].block).toBe(done);
+  });
+
+  it("installs from the adding step only when no step before it has a store", () => {
+    const installs = (blocks: PanelBlock[]) => guideSteps(blocks, own, done).map((s) => s.installs);
+    expect(installs([both, text])).toEqual([true, false]);
+    expect(installs([get, both, text])).toEqual([false, false, false]);
   });
 });
 

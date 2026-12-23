@@ -88,7 +88,7 @@ describe("Wizard", () => {
     press("Сменить");
     press("Short");
     expect(heading()).toBe("Поставьте Short");
-    expect(host.textContent).toContain("Шаг 1 из 2");
+    expect(host.textContent).toContain("Шаг 1 из 3");
     expect(localStorage.getItem("subpage_app_linux")).toBe("Short");
   });
 
@@ -162,6 +162,7 @@ describe("Wizard", () => {
   it("copies a store link of the adding step for another device, in the whole guide too", () => {
     show([{ ...LONG, blocks: [block("Установите и добавьте", store, open), block("Подключитесь")] }], false);
     expect(hrefs()).toEqual([]);
+    expect(host.textContent).toMatch(/установите Long[^]*Отсканируйте код в Long/);
     press("Скачать");
     expect(writeText).toHaveBeenLastCalledWith("https://store.example/a");
     press("Вся инструкция");
@@ -171,9 +172,24 @@ describe("Wizard", () => {
     expect(writeText).toHaveBeenLastCalledWith("https://store.example/a");
   });
 
-  it("numbers nothing in a guide of one step", () => {
+  it("ends with turning the VPN on when the guide stops at the adding", () => {
     show([{ name: "One", blocks: [block("Добавьте", open)] }]);
-    expect(host.textContent).not.toContain("Шаг 1");
-    expect(labelled("Готово")).toHaveLength(1);
+    expect(labelled("Готово")).toHaveLength(0);
+    press("Дальше");
+    expect(heading()).toBe("Включите VPN");
+    expect(host.textContent).toContain("в приложении One");
+    press("Готово");
+    expect(onExit).toHaveBeenCalledOnce();
+  });
+
+  // the panel requires a description: a step saved without one carries its title there
+  it("shows a step's title once when its description repeats it", () => {
+    const bare: PanelBlock = { ...block("Включите режим"), description: { ru: "Включите режим" } };
+    show([{ ...LONG, blocks: [bare, block("Добавьте", open), block("Подключитесь")] }]);
+    // the step itself and the list beside it
+    const times = () => host.textContent!.split("Включите режим").length - 1;
+    expect(times()).toBe(2);
+    press("Вся инструкция");
+    expect(times()).toBe(2);
   });
 });
