@@ -160,3 +160,5 @@ body {
 /* screen height: a short phone (an SE, a browser with its bars out) gets smaller art, a very short one none */
 @custom-variant short (@media (max-height: 760px));
 @custom-variant tiny (@media (max-height: 600px));
+/* a phone too short for a wizard step's picture */
+@custom-variant compact (@media (max-height: 699px) and (max-width: 1023px));

@@ -1,41 +1,61 @@
 import { describe, expect, it } from "vitest";
 
-import { addButton, appBuilding, chooseApp, deepLink, detectPlatform, formatBytes, installLinks, splitBlocks } from "./guide";
+import { appBuilding, chooseApp, deepLink, detectPlatform, formatBytes, guideSteps } from "./guide";
 import type { PanelBlock, PanelButton } from "./panel";
 
 const button = (type: PanelButton["type"], link = "https://x.example"): PanelButton => ({ type, link, text: { en: link } });
 const block = (...buttons: PanelButton[]): PanelBlock => ({ title: { en: "t" }, description: { en: "d" }, buttons });
 
-describe("splitBlocks", () => {
-  it("puts the install before the first adding block and what follows into done", () => {
-    const [install, add, power] = [block(button("external")), block(button("subscriptionLink", "app://{{SUBSCRIPTION_LINK}}")), block()];
-    expect(splitBlocks([install, add, power])).toEqual({ install: [install], add: [add], done: [power] });
+describe("guideSteps", () => {
+  const own = block(button("copyButton", "{{SUBSCRIPTION_LINK}}"));
+  const get = block(button("external"));
+  const add = block(button("subscriptionLink", "app://{{SUBSCRIPTION_LINK}}"));
+  const text = block();
+  const done = block();
+  const both = block(button("external"), button("subscriptionLink", "app://{{SUBSCRIPTION_LINK}}"));
+  const kinds = (blocks: PanelBlock[]) => guideSteps(blocks, own, done).map((s) => s.kind);
+
+  it("keeps every block as its own step, in order", () => {
+    const blocks = [get, text, add, text, text];
+    expect(guideSteps(blocks, own, done).map((s) => s.block)).toEqual(blocks);
+    expect(kinds(blocks)).toEqual(["install", "text", "add", "text", "text"]);
   });
 
-  it("keeps every block in the install when none adds the subscription", () => {
-    const blocks = [block(button("external")), block()];
-    expect(splitBlocks(blocks)).toEqual({ install: blocks, add: [], done: [] });
+  it("does not take a link after the adding for an install", () => {
+    expect(kinds([get, add, get])).toEqual(["install", "add", "text"]);
+  });
+
+  it("adds where a block has both a store and an app link", () => {
+    expect(kinds([both, text])).toEqual(["add", "text"]);
+    expect(guideSteps([both], own, done)[0]).toMatchObject({ external: [both.buttons[0]], deepLinks: [both.buttons[1]] });
+  });
+
+  it("inserts the adding after the install when no block adds", () => {
+    expect(kinds([text, get, get, text])).toEqual(["text", "install", "add", "text", "text"]);
+    expect(guideSteps([get], own, done)[1].block).toBe(own);
+  });
+
+  it("adds at the end when there is nothing to install", () => {
+    expect(kinds([text])).toEqual(["text", "add", "text"]);
+    expect(kinds([])).toEqual(["add", "text"]);
+  });
+
+  it("ends with turning the VPN on when the guide stops at the adding", () => {
+    const steps = guideSteps([get, add], own, done);
+    expect(steps).toHaveLength(3);
+    expect(steps[2].block).toBe(done);
+  });
+
+  it("installs from the adding step only when no step before it has a store", () => {
+    const installs = (blocks: PanelBlock[]) => guideSteps(blocks, own, done).map((s) => s.installs);
+    expect(installs([both, text])).toEqual([true, false]);
+    expect(installs([get, both, text])).toEqual([false, false, false]);
   });
 });
 
-describe("installLinks", () => {
-  const add = block(button("copyButton", "{{SUBSCRIPTION_LINK}}"));
-
-  it("keeps every store link before the adding block, in order", () => {
-    const [play, apk] = [button("external", "https://play.example"), button("external", "https://example/app.apk")];
-    expect(installLinks([block(play, apk), add])).toEqual([play, apk]);
-  });
-
-  it("keeps only the first link when no block adds the subscription", () => {
-    const [store, video] = [button("external", "https://store.example"), button("external", "https://video.example")];
-    expect(installLinks([block(store), block(video)])).toEqual([store]);
-  });
-});
-
-describe("addButton and deepLink", () => {
+describe("deepLink", () => {
   it("builds the app link from the template", () => {
-    const blocks = [block(button("copyButton", "{{SUBSCRIPTION_LINK}}"), button("subscriptionLink", "happ://add/{{SUBSCRIPTION_LINK}}"))];
-    expect(deepLink(addButton(blocks)!.link, "https://sub.example/abc")).toBe("happ://add/https://sub.example/abc");
+    expect(deepLink("happ://add/{{SUBSCRIPTION_LINK}}", "https://sub.example/abc")).toBe("happ://add/https://sub.example/abc");
   });
 });
 

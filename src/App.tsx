@@ -109,16 +109,11 @@ export function App({ boot }: { boot: Boot }) {
   };
 
   const links = resolveLinks(extras, contacts, config?.brandingSettings.supportUrl);
-  // the header's support button takes the link remnashop.json or the shop names over the panel's
-  const brand = (c: AppConfig, l: Appearance) => {
-    const out = withBranding(c, l);
-    return { ...out, brandingSettings: { ...out.brandingSettings, supportUrl: links.supportUrl } };
-  };
-  const branded = look && brand(config ?? bareConfig(lang), look);
+  const branded = look && withBranding(config ?? bareConfig(lang), look);
   const errorScreen = (icon: typeof SearchX, title: string, hint: string, action?: ReactNode) =>
     branded && (
       <>
-        <Header config={branded} onLang={cycleLang} />
+        <Header config={branded} links={links} onLang={cycleLang} />
         <Centered icon={icon} title={title} hint={hint}>
           {action}
         </Centered>
@@ -145,7 +140,7 @@ export function App({ boot }: { boot: Boot }) {
     // sent here from a Mini App, which can't open an app: a tap opens it, browsers drop a scripted jump to an app scheme
     body = (
       <>
-        <Header config={brand(config, look)} onLang={cycleLang} />
+        <Header config={withBranding(config, look)} links={links} onLang={cycleLang} />
         <Centered icon={CircleFadingPlus} tone="primary" title={ctx.t("addTitle")} hint={ctx.t("addHint", { app: opening.name })}>
           <PulseButton href={toOpen}>
             <Plus className="size-5" />
@@ -155,11 +150,11 @@ export function App({ boot }: { boot: Boot }) {
       </>
     );
   else if (wizard)
-    body = <Wizard key={`${wizard.platform}-${wizard.here}`} config={brand(config, look)} sub={boot.sub} {...wizard} onExit={() => setWizard(null)} onLang={cycleLang} />;
+    body = <Wizard key={`${wizard.platform}-${wizard.here}`} config={withBranding(config, look)} links={links} sub={boot.sub} {...wizard} onExit={() => setWizard(null)} onLang={cycleLang} />;
   else
     body = (
       <Home
-        config={brand(config, look)}
+        config={withBranding(config, look)}
         sub={boot.sub}
         links={links}
         here={here}
