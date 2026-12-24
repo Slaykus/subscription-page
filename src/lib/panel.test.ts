@@ -28,11 +28,13 @@ describe("pick", () => {
 describe("loadExtras", () => {
   const serve = (body: unknown) => vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(body))));
 
-  it("renews in the cabinet unless a link of its own is set", async () => {
+  it("trims the cabinet's address and takes a renew link only when set", async () => {
     serve({ cabinetUrl: "https://cabinet.example/" });
-    expect(await loadExtras()).toMatchObject({ cabinetUrl: "https://cabinet.example", renewUrl: "https://cabinet.example/purchase" });
+    expect(await loadExtras()).toMatchObject({ cabinetUrl: "https://cabinet.example", renewUrl: undefined });
     serve({ cabinetUrl: "https://cabinet.example", renewUrl: "https://pay.example" });
     expect((await loadExtras()).renewUrl).toBe("https://pay.example");
+    serve({ cabinetUrl: "https://cabinet.example/", renewUrl: "https://cabinet.example/purchase" });
+    expect((await loadExtras()).renewUrl).toBeUndefined();
     vi.unstubAllGlobals();
   });
 

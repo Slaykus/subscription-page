@@ -89,6 +89,8 @@ export function Home({
   const { t, lang } = useLang();
   const [picking, setPicking] = useState(false);
   const active = sub.userStatus === "ACTIVE";
+  // one that doesn't work has its own big renew button
+  const cardRenewUrl = active ? links.renewUrl : undefined;
   const hereName = here && config.platforms[here]?.apps.length ? pick(config.platforms[here]!.displayName, lang) : null;
 
   return (
@@ -104,7 +106,7 @@ export function Home({
           </div>
         ) : (
           <>
-            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} />
+            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} renewUrl={cardRenewUrl} />
             {active ? (
               <>
                 {/* the cabinet's connect start: the art fills the room between the card and the buttons */}
@@ -145,7 +147,7 @@ export function Home({
         <Header config={config} links={links} onLang={onLang} />
         <div className="flex items-start gap-5">
           <div className="flex flex-1 flex-col gap-5">
-            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} />
+            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} renewUrl={cardRenewUrl} />
             {/* the page's address: a phone's camera opens this page, a VPN app's scanner takes the subscription from it */}
             {active && (
               <div className="glass-panel flex items-center gap-5 rounded-card p-5">

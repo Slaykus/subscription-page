@@ -91,10 +91,11 @@ export async function loadExtras(): Promise<Extras> {
     const raw = await res.json();
     if (!raw || typeof raw !== "object") return {};
     const cabinetUrl = absoluteUrl(raw.cabinetUrl)?.replace(/\/+$/, "");
+    const renewUrl = absoluteUrl(raw.renewUrl);
     return {
       cabinetUrl,
-      // the cabinet's purchase page unless a link of its own is set
-      renewUrl: absoluteUrl(raw.renewUrl) ?? (cabinetUrl && `${cabinetUrl}/purchase`),
+      // the cabinet's purchase page is what the docs' example had: no link of its own, renewing goes the usual way
+      renewUrl: renewUrl?.replace(/\/+$/, "") === `${cabinetUrl}/purchase` ? undefined : renewUrl,
       botUrl: absoluteUrl(raw.botUrl),
       supportUrl: absoluteUrl(raw.supportUrl),
       appearance: raw.appearance,

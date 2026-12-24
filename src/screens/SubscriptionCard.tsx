@@ -1,4 +1,4 @@
-import { Clock, Zap } from "lucide-react";
+import { Clock, RefreshCw, Zap } from "lucide-react";
 import { useState } from "react";
 
 import { cardAlert, cardNotice, daysAlert, isUnlimited, NOTICE_HINT, timeLeft, trafficAlert, trafficOut, trafficRatio } from "../lib/card";
@@ -29,9 +29,10 @@ const HINT_KEY = { keepUntil: "hintKeepUntil", keep: "hintKeep", back: "hintBack
 
 /**
  * The cabinet's subscription card, from what the panel hands the page: no plan, number or devices, so its header
- * says "Subscription" and the end date. A strip at its foot says what's wrong, if anything.
+ * says "Subscription" and the end date. A strip at its foot says what's wrong, if anything. `renewUrl` adds a renew
+ * button beside the time left, solid once there is something to hurry about.
  */
-export function SubscriptionCard({ sub, logoUrl }: { sub: Subscription; logoUrl?: string }) {
+export function SubscriptionCard({ sub, logoUrl, renewUrl }: { sub: Subscription; logoUrl?: string; renewUrl?: string }) {
   const { t, tn, lang } = useLang();
   // fixed per mount: the count needn't tick while the page is open
   const [now] = useState(() => new Date());
@@ -113,6 +114,21 @@ export function SubscriptionCard({ sub, logoUrl }: { sub: Subscription; logoUrl?
               </span>
               <span className={`shrink-0 font-bold ${TEXT_TONE[daysTone]}`}>{unlimited ? t("noExpiry") : tn(left.unit, left.count)}</span>
             </span>
+            {renewUrl && !unlimited && (
+              <a
+                href={renewUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-[clamp(12px,3.7cqw,18px)] py-[clamp(6px,1.9cqw,9px)] text-[length:clamp(12px,3.7cqw,16px)] font-semibold transition-colors ${
+                  notice
+                    ? "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover"
+                    : "border-primary/35 bg-primary/15 text-primary hover:bg-primary/20"
+                }`}
+              >
+                <RefreshCw className="size-[clamp(14px,4.35cqw,19px)] shrink-0" />
+                {t("cardRenew")}
+              </a>
+            )}
           </div>
         </div>
 

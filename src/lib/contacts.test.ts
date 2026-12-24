@@ -40,6 +40,13 @@ describe("resolveLinks", () => {
     expect(resolveLinks(EXTRAS, null).renewUrl).toBe("https://cab.example/purchase");
   });
 
+  it("renews this subscription in the cabinet unless a renew link is set", () => {
+    const cabinet = { cabinetUrl: "https://cab.example", botUrl: "https://t.me/own" };
+    expect(resolveLinks(cabinet, null, undefined, "https://sub.example/AbC-1").renewUrl).toBe("https://cab.example/?link=AbC-1&renew=1");
+    expect(resolveLinks(cabinet, null).renewUrl).toBe("https://cab.example");
+    expect(resolveLinks(EXTRAS, null, undefined, "https://sub.example/AbC-1").renewUrl).toBe("https://cab.example/purchase");
+  });
+
   it("renews in the bot when there is no renew link or cabinet", () => {
     expect(resolveLinks({ botUrl: "https://t.me/own" }, null).renewUrl).toBe("https://t.me/own");
     expect(resolveLinks({ botUrl: "https://t.me/own" }, { ...OPEN, purchasesOpen: false }).renewUrl).toBeUndefined();
