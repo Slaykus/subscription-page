@@ -13,7 +13,7 @@ import {
 } from "./lib/appearance";
 import { fetchContacts, rememberedContacts, resolveLinks, type Contacts } from "./lib/contacts";
 import { appBuilding, detectPlatform } from "./lib/guide";
-import { initialLang, LangContext, pluralTranslator, saveLang, translator } from "./lib/i18n";
+import { OWN_LOCALES, initialLang, LangContext, pluralTranslator, saveLang, translator } from "./lib/i18n";
 import type { AppConfig, Extras, PlatformKey, Subscription } from "./lib/panel";
 import { linkToOpen } from "./lib/telegram";
 import { Home } from "./screens/Home";
@@ -60,7 +60,7 @@ export function App({ boot }: { boot: Boot }) {
   const [look, setLook] = useState<Appearance | null>(null);
   const [contacts, setContacts] = useState<Contacts | null>(null);
   const [failed, setFailed] = useState(false);
-  const [lang, setLang] = useState("en");
+  const [lang, setLang] = useState(() => initialLang(OWN_LOCALES));
   const [wizard, setWizard] = useState<{ platform: PlatformKey; here: boolean } | null>(null);
   const here = useMemo(() => detectPlatform(navigator.userAgent, navigator.maxTouchPoints), []);
   const [toOpen] = useState(() => linkToOpen(location.hash, boot.sub?.subscriptionUrl));
@@ -96,9 +96,11 @@ export function App({ boot }: { boot: Boot }) {
   }, [boot]);
 
   useEffect(() => {
+    // unknown until then, and a wrong language makes browsers offer a translation
+    if (!config && !failed) return;
     document.documentElement.lang = lang;
     document.documentElement.dir = ["fa", "ar", "he"].includes(lang) ? "rtl" : "ltr";
-  }, [lang]);
+  }, [lang, config, failed]);
 
   const ctx = useMemo(() => ({ lang, t: translator(lang), tn: pluralTranslator(lang) }), [lang]);
   const cycleLang = () => {
