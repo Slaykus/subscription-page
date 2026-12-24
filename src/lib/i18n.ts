@@ -76,6 +76,7 @@ const EN = {
   disabledTitle: "Subscription disabled",
   disabledHint: "Contact support to find out why",
   renew: "Renew",
+  cardRenew: "Renew",
   cabinet: "Cabinet",
   bot: "Bot",
   myAccount: "My account",
@@ -192,6 +193,7 @@ const RU: Record<Key, string> & Record<string, string> = {
   disabledTitle: "Подписка отключена",
   disabledHint: "Напишите в поддержку, чтобы узнать причину",
   renew: "Продлить подписку",
+  cardRenew: "Продлить",
   cabinet: "Кабинет",
   bot: "Бот",
   myAccount: "Личный кабинет",
@@ -219,6 +221,8 @@ const RU: Record<Key, string> & Record<string, string> = {
 };
 
 const DICTS: Record<string, Record<string, string>> = { en: EN, ru: RU };
+
+export const OWN_LOCALES = Object.keys(DICTS);
 
 /** Our own words: Russian or English (the config's texts cover its own locales). */
 export function translator(lang: string) {

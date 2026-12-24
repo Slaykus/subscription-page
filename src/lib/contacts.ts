@@ -61,17 +61,23 @@ export async function fetchContacts(cabinetUrl: string): Promise<Contacts | null
   }
 }
 
+// the shop's id of the subscription isn't known here: the cabinet finds it among the customer's own by its link's code
+function renewInCabinet(cabinetUrl: string, subscriptionUrl = ""): string {
+  const code = subscriptionUrl.split("/").pop();
+  return code ? `${cabinetUrl}/?link=${encodeURIComponent(code)}&renew=1` : cabinetUrl;
+}
+
 /**
  * Support: remnashop.json first, then the shop, then the panel config's link; the bot only from remnashop.json. A shop
  * that says it is closed takes away what leads into it, whoever named the link: the bot, the cabinet, renewing.
- * Without a renew link or a cabinet, renewing opens the bot.
+ * Renewing: a link of its own, then this very subscription in the cabinet, then the bot.
  */
-export function resolveLinks(extras: Extras, contacts: Contacts | null, panelSupportUrl?: string): Links {
+export function resolveLinks(extras: Extras, contacts: Contacts | null, panelSupportUrl?: string, subscriptionUrl?: string): Links {
   const open = contacts?.serviceOpen ?? true;
   const buying = open && (contacts?.purchasesOpen ?? true);
   const botUrl = open ? extras.botUrl : undefined;
   return {
-    renewUrl: buying ? (extras.renewUrl ?? botUrl) : undefined,
+    renewUrl: buying ? (extras.renewUrl ?? (extras.cabinetUrl && renewInCabinet(extras.cabinetUrl, subscriptionUrl)) ?? botUrl) : undefined,
     botUrl,
     cabinetUrl: open ? extras.cabinetUrl : undefined,
     supportUrl: extras.supportUrl ?? contacts?.supportUrl ?? absoluteUrl(panelSupportUrl),

@@ -84,8 +84,8 @@ describe("Header", () => {
 
 describe("Home", () => {
   // the phone's and the computer's layouts are both in the page, CSS shows one
-  const home = (links: Partial<Links>) =>
-    show(<Home config={config} sub={sub} links={{ canBuy: true, ...links }} here={null} onStart={() => undefined} onLang={() => undefined} />);
+  const home = (links: Partial<Links>, over: Partial<Subscription> = {}) =>
+    show(<Home config={config} sub={{ ...sub, ...over }} links={{ canBuy: true, ...links }} here={null} onStart={() => undefined} onLang={() => undefined} />);
 
   it("links to the bot under the subscription only beside a cabinet", async () => {
     await home({ cabinetUrl: CABINET, botUrl: BOT });
@@ -94,5 +94,18 @@ describe("Home", () => {
     expect(count(BOT)).toBe(2);
     await home({ cabinetUrl: CABINET });
     expect([count(CABINET), count(BOT)]).toEqual([2, 0]);
+  });
+
+  it("renews a working subscription from its card, one that doesn't work from the big button", async () => {
+    const RENEW = "https://cab.example/?link=abc&renew=1";
+    const labels = () => [...host.querySelectorAll("a")].filter((a) => a.getAttribute("href") === RENEW).map((a) => a.textContent);
+    await home({ renewUrl: RENEW });
+    expect(labels()).toEqual(["Продлить", "Продлить"]);
+    await home({ renewUrl: RENEW }, { userStatus: "EXPIRED", expiresAt: "2020-01-01T00:00:00Z" });
+    expect(labels()).toEqual(["Продлить подписку", "Продлить подписку"]);
+    await home({ renewUrl: RENEW }, { expiresAt: "2099-01-01T00:00:00Z" });
+    expect(labels()).toEqual([]);
+    await home({});
+    expect(host.textContent).not.toContain("Продлить");
   });
 });
