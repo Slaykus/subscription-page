@@ -108,7 +108,7 @@ export function App({ boot }: { boot: Boot }) {
     saveLang(next);
   };
 
-  const links = resolveLinks(extras, contacts, config?.brandingSettings.supportUrl);
+  const links = resolveLinks(extras, contacts, config?.brandingSettings.supportUrl, boot.sub?.subscriptionUrl);
   const branded = look && withBranding(config ?? bareConfig(lang), look);
   const errorScreen = (icon: typeof SearchX, title: string, hint: string, action?: ReactNode) =>
     branded && (
