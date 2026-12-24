@@ -1,3 +1,5 @@
+import { handoffTarget, restoreTarget } from "./happ";
+
 // Telegram passes its launch parameters in the hash the page is opened with
 const IN_MINI_APP = location.hash.includes("tgWebAppPlatform");
 
@@ -19,7 +21,8 @@ export function opener(href: string, page: string): Opener | null {
   }
   if (url.protocol === "http:" || url.protocol === "javascript:" || url.origin === here.origin) return null;
   if (url.protocol !== "https:") {
-    return { event: "web_app_open_link", data: { url: `${here.origin}${here.pathname}${here.search}${OPEN_PREFIX}${encodeURIComponent(href)}` } };
+    const target = encodeURIComponent(handoffTarget(href));
+    return { event: "web_app_open_link", data: { url: `${here.origin}${here.pathname}${here.search}${OPEN_PREFIX}${target}` } };
   }
   // t.me belongs to Telegram itself; open_link would bounce it through the browser
   if (url.host === "t.me") return { event: "web_app_open_tg_link", data: { path_full: url.pathname + url.search } };
@@ -27,10 +30,10 @@ export function opener(href: string, page: string): Opener | null {
 }
 
 /** The app link a Mini App sent this page to open; whoever wrote the address could put anything here. */
-export function linkToOpen(hash: string): string | null {
+export function linkToOpen(hash: string, subscription?: string): string | null {
   if (!hash.startsWith(OPEN_PREFIX)) return null;
   try {
-    return decodeURIComponent(hash.slice(OPEN_PREFIX.length)) || null;
+    return restoreTarget(decodeURIComponent(hash.slice(OPEN_PREFIX.length)), subscription);
   } catch {
     return null;
   }

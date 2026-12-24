@@ -1,4 +1,4 @@
-import { MonitorSmartphone, Send, Unplug, UserRound } from "lucide-react";
+import { MonitorSmartphone, Send, Unplug } from "lucide-react";
 import { useState } from "react";
 
 import type { Links } from "../lib/contacts";
@@ -36,7 +36,7 @@ function DeviceTiles({ config, onPick, wide = false }: { config: AppConfig; onPi
               type="button"
               onClick={() => onPick(key)}
               // an odd one out takes the whole last row
-              className={`glass-panel flex flex-col rounded-card text-left transition-colors hover:bg-white/[0.06] ${wide ? "gap-3 p-3.5" : "gap-4 p-5 last:odd:col-span-2 short:gap-3 short:p-4"}`}
+              className={`glass-panel flex flex-col rounded-card text-left transition-colors hover:bg-tint/[0.06] ${wide ? "gap-3 p-3.5" : "gap-4 p-5 last:odd:col-span-2 short:gap-3 short:p-4"}`}
             >
               <span className="flex size-11 items-center justify-center rounded-full bg-accent text-primary">
                 <PanelIcon svg={platform.svgIconKey ? config.svgLibrary[platform.svgIconKey] : undefined} className="size-6" />
@@ -54,30 +54,20 @@ function DeviceTiles({ config, onPick, wide = false }: { config: AppConfig; onPi
   );
 }
 
-/**
- * Where else the customer can go: the cabinet and the bot, those the shop has, as quiet links under the main buttons.
- * Support sits in the header.
- */
-function ShopLinks({ links }: { links: Links }) {
+/** The bot beside a cabinet, as a quiet link under the main buttons: the header leads to the cabinet then. */
+function BotLink({ links }: { links: Links }) {
   const { t } = useLang();
-  const items = [
-    // alone in the row, a button says what it does
-    { href: links.cabinetUrl, icon: UserRound, label: t("cabinet"), alone: t("openCabinet") },
-    { href: links.botUrl, icon: Send, label: t("bot"), alone: t("openBot") },
-  ].filter((item): item is typeof item & { href: string } => !!item.href);
-  if (!items.length) return null;
+  if (!links.cabinetUrl || !links.botUrl) return null;
   return (
-    <div className="flex items-center justify-center gap-2 text-sm font-semibold text-muted-foreground">
-      {items.map(({ href, icon: Icon, label, alone }, i) => (
-        <span key={label} className="flex items-center gap-2">
-          {i > 0 && <span className="text-muted-foreground/50">·</span>}
-          <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 py-1 transition-colors hover:text-foreground">
-            <Icon className="size-4 shrink-0" />
-            {items.length === 1 ? alone : label}
-          </a>
-        </span>
-      ))}
-    </div>
+    <a
+      href={links.botUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="mx-auto flex items-center gap-1.5 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+    >
+      <Send className="size-4 shrink-0" />
+      {t("openBot")}
+    </a>
   );
 }
 
@@ -99,13 +89,15 @@ export function Home({
   const { t, lang } = useLang();
   const [picking, setPicking] = useState(false);
   const active = sub.userStatus === "ACTIVE";
+  // one that doesn't work has its own big renew button
+  const cardRenewUrl = active ? links.renewUrl : undefined;
   const hereName = here && config.platforms[here]?.apps.length ? pick(config.platforms[here]!.displayName, lang) : null;
 
   return (
     <>
       {/* phone */}
       <div className="flex flex-1 flex-col gap-5 short:gap-4 lg:hidden">
-        <Header config={config} onLang={onLang} onBack={picking ? () => setPicking(false) : undefined} title={picking ? t("connecting") : undefined} />
+        <Header config={config} links={links} onLang={onLang} onBack={picking ? () => setPicking(false) : undefined} title={picking ? t("connecting") : undefined} />
         {picking ? (
           <div className="flex flex-1 flex-col gap-6 pb-4 motion-safe:animate-step short:gap-4">
             <Title title={t("otherTitle")} hint={t("otherHint")} />
@@ -114,7 +106,7 @@ export function Home({
           </div>
         ) : (
           <>
-            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} cabinetUrl={links.cabinetUrl} />
+            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} cabinetUrl={links.cabinetUrl} renewUrl={cardRenewUrl} />
             {active ? (
               <>
                 {/* the cabinet's connect start: the art fills the room between the card and the buttons */}
@@ -136,14 +128,14 @@ export function Home({
                     <MonitorSmartphone className="size-5" />
                     {t("otherDevice")}
                   </GlassButton>
-                  <ShopLinks links={links} />
+                  <BotLink links={links} />
                 </div>
               </>
             ) : (
               // the card's strip already names the reason: the steps alone
               <div className="flex flex-1 flex-col justify-end gap-4">
                 <DesktopInactive sub={sub} links={links} status={false} />
-                <ShopLinks links={links} />
+                <BotLink links={links} />
               </div>
             )}
           </>
@@ -152,10 +144,10 @@ export function Home({
 
       {/* computer: the subscription, its QR and link on the left; the devices to set up on the right */}
       <div className="hidden flex-col gap-6 lg:flex">
-        <Header config={config} onLang={onLang} />
+        <Header config={config} links={links} onLang={onLang} />
         <div className="flex items-start gap-5">
           <div className="flex flex-1 flex-col gap-5">
-            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} cabinetUrl={links.cabinetUrl} />
+            <SubscriptionCard sub={sub} logoUrl={config.brandingSettings.logoUrls?.[0]} cabinetUrl={links.cabinetUrl} renewUrl={cardRenewUrl} />
             {/* the page's address: a phone's camera opens this page, a VPN app's scanner takes the subscription from it */}
             {active && (
               <div className="glass-panel flex items-center gap-5 rounded-card p-5">
@@ -167,7 +159,7 @@ export function Home({
               </div>
             )}
             <LinkField url={sub.subscriptionUrl} />
-            <ShopLinks links={links} />
+            <BotLink links={links} />
           </div>
           <section className="glass-panel flex flex-[1.2] flex-col gap-5 rounded-card p-7">
             {active ? (

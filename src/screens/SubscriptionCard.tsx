@@ -1,4 +1,4 @@
-import { Clock, Zap } from "lucide-react";
+import { Clock, RefreshCw, Zap } from "lucide-react";
 import { useState } from "react";
 
 import { cardAlert, cardNotice, daysAlert, isUnlimited, NOTICE_HINT, timeLeft, trafficAlert, trafficOut, trafficRatio } from "../lib/card";
@@ -14,7 +14,7 @@ const BAR_TONE = {
   warning: "bg-warning shadow-[0_0_10px_var(--color-warning)]",
   error: "bg-error shadow-[0_0_10px_var(--color-error)]",
 };
-const DOT_TONE = { ok: "bg-white/50", warning: "bg-warning", error: "bg-error" };
+const DOT_TONE = { ok: "bg-tint/50", warning: "bg-warning", error: "bg-error" };
 // a card with nothing to hurry about gets a long primary arc running slowly round it
 const FINE_EDGE = "glow [--glow-duration:5s] [--glow-from:0%] motion-reduce:ring-2 motion-reduce:ring-primary";
 
@@ -30,9 +30,10 @@ const HINT_KEY = { keepUntil: "hintKeepUntil", keep: "hintKeep", back: "hintBack
 
 /**
  * The cabinet's subscription card, from what the panel hands the page: no plan, number or devices, so its header
- * says "Subscription" and the end date. A strip at its foot says what's wrong, if anything.
+ * says "Subscription" and the end date. A strip at its foot says what's wrong, if anything. `renewUrl` adds a renew
+ * button beside the time left, solid once there is something to hurry about.
  */
-export function SubscriptionCard({ sub, logoUrl, cabinetUrl }: { sub: Subscription; logoUrl?: string; cabinetUrl?: string }) {
+export function SubscriptionCard({ sub, logoUrl, cabinetUrl, renewUrl }: { sub: Subscription; logoUrl?: string; cabinetUrl?: string; renewUrl?: string }) {
   const { t, tn, lang } = useLang();
   // fixed per mount: the count needn't tick while the page is open
   const [now] = useState(() => new Date());
@@ -55,7 +56,7 @@ export function SubscriptionCard({ sub, logoUrl, cabinetUrl }: { sub: Subscripti
   return (
     <div className={`@container/card relative w-full rounded-card ${!alert ? FINE_EDGE : ""}`}>
       <div
-        className={`relative flex w-full flex-col overflow-hidden rounded-card border border-white/[0.14] bg-white/[0.06] backdrop-blur-xl backdrop-saturate-150 ${
+        className={`relative flex w-full flex-col overflow-hidden rounded-card border border-tint/[0.14] bg-tint/[0.06] backdrop-blur-xl backdrop-saturate-150 ${
           inactive ? "text-muted-foreground" : "text-foreground"
         }`}
       >
@@ -100,7 +101,7 @@ export function SubscriptionCard({ sub, logoUrl, cabinetUrl }: { sub: Subscripti
             </div>
             {ratio !== null && (
               <div className="h-[clamp(10px,2.8cqw,14px)] overflow-hidden rounded-full bg-black/[0.28]">
-                <div className={`h-full rounded-full ${inactive ? "bg-white/25" : BAR_TONE[trafficTone]}`} style={{ width: `${(1 - ratio) * 100}%` }} />
+                <div className={`h-full rounded-full ${inactive ? "bg-tint/25" : BAR_TONE[trafficTone]}`} style={{ width: `${(1 - ratio) * 100}%` }} />
               </div>
             )}
             {/* used up: the strip says why; the empty line keeps the traffic where it stands */}
@@ -117,6 +118,21 @@ export function SubscriptionCard({ sub, logoUrl, cabinetUrl }: { sub: Subscripti
               </span>
               <span className={`shrink-0 font-bold ${TEXT_TONE[daysTone]}`}>{unlimited ? t("noExpiry") : tn(left.unit, left.count)}</span>
             </span>
+            {renewUrl && !unlimited && (
+              <a
+                href={renewUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={`flex shrink-0 items-center gap-1.5 rounded-full border px-[clamp(12px,3.7cqw,18px)] py-[clamp(6px,1.9cqw,9px)] text-[length:clamp(12px,3.7cqw,16px)] font-semibold transition-colors ${
+                  notice
+                    ? "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover"
+                    : "border-primary/35 bg-primary/15 text-primary hover:bg-primary/20"
+                }`}
+              >
+                <RefreshCw className="size-[clamp(14px,4.35cqw,19px)] shrink-0" />
+                {t("cardRenew")}
+              </a>
+            )}
           </div>
         </div>
 

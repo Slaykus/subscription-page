@@ -1,1 +1,1 @@
-{ "renewUrl": "https://cabinet.example.com/purchase", "botUrl": "https://t.me/example_bot", "supportUrl": "https://t.me/example_support" }
+{ "renewUrl": "https://cabinet.example.com/?link=AbCdEfGh12345678&renew=1", "botUrl": "https://t.me/example_bot", "supportUrl": "https://t.me/example_support" }
